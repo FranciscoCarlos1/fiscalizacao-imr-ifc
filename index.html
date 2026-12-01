@@ -1,0 +1,2022 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema de Fiscalização & Medição IMR — IFC Campus São Bento do Sul</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    :root {
+      --ifc-green: #195128;
+      --ifc-green-dark: #10381b;
+      --ifc-green-light: #e8f3eb;
+      --ifc-red: #c8191e;
+      --bg: #f3f6f4;
+      --card: #ffffff;
+      --text: #1b241e;
+      --muted: #5a695f;
+      --border: #d5e0d8;
+      --accent: #2e7d32;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+      --shadow: 0 4px 18px rgba(16, 56, 27, 0.07);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    /* Header Estilo Institucional / GitHub Pages */
+    header {
+      background: linear-gradient(135deg, var(--ifc-green-dark) 0%, var(--ifc-green) 100%);
+      color: #fff;
+      padding: 1.25rem 1.5rem 0;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .header-top {
+      max-width: 1360px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      padding-bottom: 1rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+    }
+    .brand-badge {
+      width: 44px;
+      height: 44px;
+      background: #fff;
+      border-radius: 10px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 3px;
+      padding: 6px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+    .brand-badge span { background: var(--ifc-green); border-radius: 2px; }
+    .brand-badge span:first-child { background: var(--ifc-red); border-radius: 50%; }
+    .brand-badge span:nth-child(3),
+    .brand-badge span:nth-child(6),
+    .brand-badge span:nth-child(9) { background: transparent; }
+    .brand h1 { font-size: 1.15rem; font-weight: 800; letter-spacing: -0.02em; }
+    .brand p { font-size: 0.78rem; opacity: 0.88; }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+    .pill-ref {
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.25);
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    /* Navigation Tabs (Hash-based como GitHub Pages) */
+    nav.tabs {
+      max-width: 1360px;
+      margin: 0 auto;
+      display: flex;
+      gap: 0.35rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    nav.tabs::-webkit-scrollbar { display: none; }
+    nav.tabs a {
+      color: rgba(255,255,255,0.82);
+      text-decoration: none;
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 0.65rem 1rem;
+      border-bottom: 3px solid transparent;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+    nav.tabs a:hover { color: #fff; background: rgba(255,255,255,0.08); border-radius: 6px 6px 0 0; }
+    nav.tabs a.active {
+      color: #fff;
+      border-bottom-color: #7ee787;
+      background: rgba(255,255,255,0.12);
+      border-radius: 6px 6px 0 0;
+    }
+
+    main {
+      max-width: 1360px;
+      margin: 1.5rem auto 3rem;
+      padding: 0 1.25rem;
+    }
+
+    .tab-panel { display: none; animation: fadeIn 0.2s ease; }
+    .tab-panel.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* KPI Summary Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.15rem;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 4px;
+      background: var(--ifc-green);
+    }
+    .kpi-card.warn::before { background: #d97706; }
+    .kpi-card.danger::before { background: var(--ifc-red); }
+    .kpi-card.highlight { background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%); border-color: #86efac; }
+    .kpi-label { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: var(--muted); letter-spacing: 0.03em; }
+    .kpi-value { font-size: 1.45rem; font-weight: 800; color: var(--ifc-green-dark); margin: 0.25rem 0; }
+    .kpi-sub { font-size: 0.76rem; color: var(--muted); }
+
+    /* Cards & Layouts */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      box-shadow: var(--shadow);
+      margin-bottom: 1.25rem;
+    }
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .card-title { font-size: 1rem; font-weight: 700; color: var(--ifc-green-dark); display: flex; align-items: center; gap: 0.5rem; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 1.25rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+
+    /* Forms & Inputs */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 0.85rem;
+    }
+    .field { display: flex; flex-direction: column; gap: 0.3rem; }
+    .field label { font-size: 0.76rem; font-weight: 600; color: var(--muted); }
+    input, select, textarea {
+      font-family: inherit;
+      font-size: 0.86rem;
+      padding: 0.5rem 0.65rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+      transition: border-color 0.15s;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--ifc-green);
+      box-shadow: 0 0 0 3px rgba(25, 81, 40, 0.12);
+    }
+    input[readonly] { background: #f8faf9; color: var(--muted); font-weight: 600; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 0.55rem 0.95rem;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-primary { background: var(--ifc-green); color: #fff; }
+    .btn-primary:hover { background: var(--ifc-green-dark); }
+    .btn-secondary { background: var(--ifc-green-light); color: var(--ifc-green-dark); border-color: #b7d7c0; }
+    .btn-secondary:hover { background: #d4eadb; }
+    .btn-outline { background: #fff; color: var(--text); border-color: var(--border); }
+    .btn-outline:hover { background: #f3f6f4; }
+    .btn-danger { background: var(--danger-bg); color: var(--danger); border-color: #fecaca; }
+    .btn-sm { padding: 0.32rem 0.6rem; font-size: 0.76rem; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { padding: 0.55rem 0.7rem; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: #eef4f0; font-weight: 700; color: var(--ifc-green-dark); white-space: nowrap; }
+    tr:hover td { background: #f9fbfa; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .center { text-align: center; }
+
+    /* Badges */
+    .badge {
+      display: inline-block;
+      padding: 0.18rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .badge-ok { background: #dcfce7; color: #166534; }
+    .badge-warn { background: var(--warn-bg); color: var(--warn); }
+    .badge-err { background: var(--danger-bg); color: var(--danger); }
+
+    /* Integration Flow Diagram */
+    .flow-diagram {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+      background: #f8fbf9;
+      border: 1px dashed #9fc4a9;
+      border-radius: 10px;
+      padding: 1rem;
+      margin-bottom: 1.25rem;
+    }
+    .flow-step {
+      flex: 1 1 170px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.7rem;
+      font-size: 0.78rem;
+    }
+    .flow-step strong { display: block; color: var(--ifc-green); margin-bottom: 0.2rem; }
+    .flow-arrow { font-weight: 800; color: var(--ifc-green); font-size: 1.1rem; }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed #94b89e;
+      background: #f6faf7;
+      border-radius: 10px;
+      padding: 1.35rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      background: #e7f4eb;
+      border-color: var(--ifc-green);
+    }
+
+    /* PDF Preview Container */
+    #pdf-document-wrapper {
+      background: #525659;
+      padding: 1.5rem;
+      border-radius: 10px;
+      overflow-x: auto;
+    }
+    .pdf-page {
+      background: #fff;
+      width: 210mm;
+      min-height: 296mm;
+      margin: 0 auto 1.5rem;
+      padding: 14mm 15mm;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.35);
+      color: #111;
+      font-size: 9.5pt;
+      page-break-after: always;
+    }
+    .pdf-page:last-child { page-break-after: auto; margin-bottom: 0; }
+    .pdf-header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #195128;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+    }
+    .pdf-header-bar h2 { font-size: 12pt; color: #195128; }
+    .pdf-meta { font-size: 8pt; color: #444; text-align: right; }
+    .pdf-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 8.2pt; }
+    .pdf-table th, .pdf-table td { border: 1px solid #999; padding: 3.5px 5px; }
+    .pdf-table th { background: #e6ece8; color: #111; font-weight: 700; }
+    .pdf-section-title {
+      background: #195128;
+      color: #fff;
+      font-weight: 700;
+      padding: 4px 8px;
+      font-size: 9pt;
+      margin: 8px 0 4px;
+    }
+    .pdf-box-note {
+      border: 1px solid #bbb;
+      background: #f9f9f9;
+      padding: 6px 8px;
+      font-size: 8pt;
+      margin-top: 6px;
+    }
+
+    @media print {
+      body * { visibility: hidden; }
+      #pdf-printable-area, #pdf-printable-area * { visibility: visible; }
+      #pdf-printable-area { position: absolute; left: 0; top: 0; width: 100%; }
+      .pdf-page { box-shadow: none; margin: 0; width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="brand">
+      <div class="brand-badge" aria-hidden="true">
+        <span></span><span></span><span></span>
+        <span></span><span></span><span></span>
+        <span></span><span></span><span></span>
+      </div>
+      <div>
+        <h1>SGF-IMR • Fiscalização e Medição Contratual</h1>
+        <p>IFC — Campus São Bento do Sul • Pregão 429/2026 • Marke Soluções Urbanas e Ambientais Ltda</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span class="pill-ref" id="header-ref-badge">Ref: Novembro/2026 (8 dias)</span>
+      <button class="btn btn-secondary btn-sm" onclick="resetToNov2026Defaults()" title="Restaurar dados reais de Novembro/2026">↺ Dados Nov/26</button>
+      <button class="btn btn-primary btn-sm" onclick="navigateTo('relatorios')">📄 Gerar PDFs & Conferência NF</button>
+    </div>
+  </div>
+
+  <nav class="tabs" id="main-nav">
+    <a href="#visao-geral" data-tab="visao-geral" class="active">1. Visão Geral & Fluxo</a>
+    <a href="#jornada" data-tab="jornada">2. Jornada & Ponto (CSV)</a>
+    <a href="#materiais" data-tab="materiais">3. Materiais & Custos (Anexo IX)</a>
+    <a href="#imr-avaliacao" data-tab="imr-avaliacao">4. Avaliação IMR (5 Indicadores)</a>
+    <a href="#vt-nf" data-tab="vt-nf">5. Apuração VT / Creche & NF</a>
+    <a href="#relatorios" data-tab="relatorios">6. Exportar PDFs (Modelo Oficial)</a>
+  </nav>
+</header>
+
+<main>
+  <!-- KPI BAR GLOBAL (sempre sincronizada) -->
+  <section class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Base Mensal (Anexo IX + Medição)</div>
+      <div class="kpi-value" id="kpi-base-mensal">R$ 30.746,26</div>
+      <div class="kpi-sub" id="kpi-proporcional-sub">Proporcional (8/30 dias): R$ 8.199,00</div>
+    </div>
+    <div class="kpi-card danger">
+      <div class="kpi-label">Glosa por Faltas s/ Reposição</div>
+      <div class="kpi-value" id="kpi-glosa-faltas">- R$ 93,15</div>
+      <div class="kpi-sub" id="kpi-minutos-faltas">480 min não trabalhados</div>
+    </div>
+    <div class="kpi-card warn">
+      <div class="kpi-label">Descontos VT + Reembolso Creche</div>
+      <div class="kpi-value" id="kpi-descontos-beneficios">- R$ 233,34</div>
+      <div class="kpi-sub" id="kpi-vt-creche-sub">VT: R$ 60,01 | Creche: R$ 173,33</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Pontuação IMR & Fator</div>
+      <div class="kpi-value" id="kpi-imr-nota">100,00 pts (100%)</div>
+      <div class="kpi-sub" id="kpi-imr-faixa">Faixa: 80 a 100 pts (Sem glosa IMR)</div>
+    </div>
+    <div class="kpi-card highlight">
+      <div class="kpi-label">Valor Líquido p/ Emissão de NF</div>
+      <div class="kpi-value" id="kpi-valor-nf">R$ 7.872,51</div>
+      <div class="kpi-sub">Conferência Contratada & Fiscalização</div>
+    </div>
+  </section>
+
+  <!-- ABA 1: VISÃO GERAL & PARÂMETROS DO MÊS -->
+  <section id="tab-visao-geral" class="tab-panel active">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🔗 Linha de Integração Automática entre as Planilhas</div>
+        <span class="badge badge-ok">Sincronização em Tempo Real</span>
+      </div>
+      <div class="flow-diagram">
+        <div class="flow-step">
+          <strong>1. Planilha de Horários (CSV)</strong>
+          Importa <code>relatorio_terceirizados.csv</code>, soma pares Entrada/Saída por dia e calcula minutos não trabalhados vs 480 min/dia.
+        </div>
+        <div class="flow-arrow">➔</div>
+        <div class="flow-step">
+          <strong>2. Cálculo Mensal de Jornada</strong>
+          Aplica subitem 7.5.4 do TR: <code>((Valor Posto / 22) / 480) × Min. Ausentes</code>. Gera a Glosa Total por Funcionário.
+        </div>
+        <div class="flow-arrow">➔</div>
+        <div class="flow-step">
+          <strong>3. Anexo IX (Materiais & Custos)</strong>
+          Atualiza <code>MAT.UTEN</code> (Qtd entregue no mês), recalcula Módulo 5 (Insumos) + Módulo 6 (BDI/Tributos) e o Valor Mensal Medido.
+        </div>
+        <div class="flow-arrow">➔</div>
+        <div class="flow-step">
+          <strong>4. Apuração VT & Creche</strong>
+          Deduz proporção de dias do mês, glosa de faltas, dias de VT não pagos e diferença de reembolso creche.
+        </div>
+        <div class="flow-arrow">➔</div>
+        <div class="flow-step">
+          <strong>5. IMR & Nota Fiscal</strong>
+          Apura os 5 indicadores (100 pts), aplica o Fator de Ajuste sobre o Valor Mensal (sem IMR) e libera o valor exato da NF.
+        </div>
+      </div>
+
+      <div class="card-header">
+        <div class="card-title">⚙️ Parâmetros Gerais da Competência & Contrato</div>
+        <button class="btn btn-outline btn-sm" onclick="exportAllJSON()">💾 Exportar Backup JSON</button>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label>Órgão / Unidade</label>
+          <input type="text" id="cfg-orgao" value="IFC — Campus São Bento do Sul" onchange="recalculateAll()">
+        </div>
+        <div class="field">
+          <label>Empresa Contratada</label>
+          <input type="text" id="cfg-empresa" value="Marke Soluções Urbanas e Ambientais Ltda" onchange="recalculateAll()">
+        </div>
+        <div class="field">
+          <label>CNPJ Contratada</label>
+          <input type="text" id="cfg-cnpj" value="01.010.185/0001-88" onchange="recalculateAll()">
+        </div>
+        <div class="field">
+          <label>Nº do Contrato / Pregão</label>
+          <input type="text" id="cfg-contrato" value="Contrato XX/2026 (Pregão 429/2026)" onchange="recalculateAll()">
+        </div>
+        <div class="field">
+          <label>Gestor / Fiscalização</label>
+          <input type="text" id="cfg-gestor" value="Francisco Sousa / Larissa Merlo Morales da Silva" onchange="recalculateAll()">
+        </div>
+        <div class="field">
+          <label>Mês de Referência</label>
+          <input type="text" id="cfg-mes" value="Novembro/2026" onchange="recalculateAll()">
+        </div>
+        <div class="field">
+          <label>Dias Faturados no Mês (Proporcionalidade / 30)</label>
+          <input type="number" id="cfg-dias-faturados" min="1" max="30" step="1" value="8" onchange="recalculateAll()">
+        </div>
+        <div class="field">
+          <label>Nº Médio de Dias Úteis (Base Cálculo)</label>
+          <input type="number" id="cfg-dias-uteis" min="1" max="31" value="22" onchange="recalculateAll()">
+        </div>
+        <div class="field">
+          <label>Jornada Diária Padrão (Minutos)</label>
+          <input type="number" id="cfg-min-dia" min="60" max="720" value="480" onchange="recalculateAll()">
+        </div>
+        <div class="field">
+          <label>Valor Base Posto (Módulo 1 - Glosa)</label>
+          <input type="number" id="cfg-valor-posto" step="0.01" value="2049.30" onchange="recalculateAll()">
+        </div>
+        <div class="field">
+          <label>Qtd. de Postos / Colaboradores</label>
+          <input type="number" id="cfg-qtd-postos" min="1" value="6" onchange="recalculateAll()">
+        </div>
+        <div class="field">
+          <label>Edital / Referência Legal Glosa</label>
+          <input type="text" id="cfg-edital-ref" value="subitem 7.5.4 do Termo de Referência, anexo do Edital 90181/2026" onchange="recalculateAll()">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">📊 Resumo Consolidado por Colaboradora (Integração Ponto ➔ Glosa)</div>
+      </div>
+      <div class="table-wrap">
+        <table id="overview-emp-table">
+          <thead>
+            <tr>
+              <th>Colaboradora</th>
+              <th class="center">Dias Apurados</th>
+              <th class="num">Min. Previstos</th>
+              <th class="num">Min. Trabalhados</th>
+              <th class="num">Min. Não Trabalhados</th>
+              <th class="num">Glosa Calculada (R$)</th>
+              <th class="center">Status</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+          <tfoot>
+            <tr style="font-weight:700; background:#eef4f0;">
+              <td>TOTAL GERAL DA EQUIPE</td>
+              <td class="center" id="ov-tot-dias">0</td>
+              <td class="num" id="ov-tot-prev">0</td>
+              <td class="num" id="ov-tot-trab">0</td>
+              <td class="num" id="ov-tot-aus">0</td>
+              <td class="num" id="ov-tot-glosa">R$ 0,00</td>
+              <td class="center">—</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABA 2: JORNADA & PONTO (CSV) -->
+  <section id="tab-jornada" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">⏱️ Importação da Planilha de Horários (Controle de Acesso / Portaria)</div>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <button class="btn btn-secondary btn-sm" onclick="loadSampleCSVData()">📥 Carregar Exemplo CSV (23 a 30/11/2026)</button>
+          <button class="btn btn-outline btn-sm" onclick="addManualDayRow()">+ Adicionar Dia Manualmente</button>
+        </div>
+      </div>
+
+      <div class="dropzone" id="csv-dropzone" onclick="document.getElementById('csv-file-input').click()">
+        <input type="file" id="csv-file-input" accept=".csv,.txt,.xlsx,.xls" style="display:none" onchange="handleScheduleFileUpload(event)">
+        <p style="font-weight:700; color:var(--ifc-green-dark); margin-bottom:0.25rem;">📂 Clique aqui ou arraste o arquivo <code>relatorio_terceirizados.csv</code> (ou Excel)</p>
+        <p style="font-size:0.78rem; color:var(--muted);">O sistema lê automaticamente as colunas <strong>NOME, DIA, ENTRADAS, SAÍDAS</strong>, pareia múltiplos turnos no mesmo dia, aplica tolerância configurável e calcula os minutos não trabalhados e a glosa de cada funcionária.</p>
+      </div>
+
+      <div class="form-grid" style="margin-top:1rem; background:#f8fbf9; padding:0.85rem; border-radius:8px; border:1px solid var(--border);">
+        <div class="field">
+          <label>Regra de Tolerância Diária (Minutos)</label>
+          <input type="number" id="cfg-tolerancia" min="0" max="60" value="15" onchange="reprocessAllSchedules()">
+        </div>
+        <div class="field">
+          <label>Modo de Cálculo da Jornada</label>
+          <select id="cfg-modo-jornada" onchange="reprocessAllSchedules()">
+            <option value="tolerancia" selected>Padrão Fiscalização: >= (480 - Tolerância) considera 480 min integrais</option>
+            <option value="exato">Minuto a Minuto Exato (limita teto em 480 min/dia)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Filtrar Colaboradora</label>
+          <select id="filter-emp-select" onchange="renderJornadaTables()">
+            <option value="ALL">Todas as Colaboradoras (6)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Fórmula Aplicada (Subitem 7.5.4 TR)</label>
+          <input type="text" readonly value="((Valor_Posto / Dias_Úteis) / Min_Dia) × Min_Falta">
+        </div>
+      </div>
+    </div>
+
+    <div id="jornada-cards-container"></div>
+  </section>
+
+  <!-- ABA 3: MATERIAIS & CUSTOS (ANEXO IX) -->
+  <section id="tab-materiais" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🧴 Planilha MAT.UTEN — Controle Mensal de Materiais Entregues (51 Itens)</div>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <input type="text" id="mat-search" placeholder="Filtrar material..." oninput="renderMaterialsTable()" style="width:210px;">
+          <button class="btn btn-outline btn-sm" onclick="setMaterialsPreset('nov2026')">Padrão Nov/26 (R$ 109,79)</button>
+          <button class="btn btn-outline btn-sm" onclick="setMaterialsPreset('duodecimo')">1/12 Mensal Integral (R$ 9.194,20)</button>
+          <button class="btn btn-outline btn-sm" onclick="setMaterialsPreset('zero')">Zerar Entregas Mês</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid" style="margin-bottom:1rem;">
+        <div class="kpi-card">
+          <div class="kpi-label">Total Materiais Entregues (Mês)</div>
+          <div class="kpi-value" id="mat-tot-mes">R$ 109,79</div>
+          <div class="kpi-sub">Soma coluna R$/TOTAL MÊS (MAT.UTEN!I56)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Custo Material / Funcionário</div>
+          <div class="kpi-value" id="mat-por-func">R$ 18,30</div>
+          <div class="kpi-sub">Dividido por <span class="lbl-postos">6</span> colaboradores (Módulo 5.B)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Módulo 5 (Insumos/Func.)</div>
+          <div class="kpi-value" id="mat-mod5-tot">R$ 139,26</div>
+          <div class="kpi-sub">Unif. R$ 82,86 + Mat. + Equip. R$ 6,50 + EPI R$ 31,60</div>
+        </div>
+        <div class="kpi-card highlight">
+          <div class="kpi-label">Valor Mensal Medido (c/ Materiais)</div>
+          <div class="kpi-value" id="mat-contrato-medido">R$ 30.746,26</div>
+          <div class="kpi-sub">Impacto direto na base de faturamento</div>
+        </div>
+      </div>
+
+      <div class="table-wrap" style="max-height: 460px;">
+        <table id="materials-table">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Unidade</th>
+              <th>Descrição do Produto</th>
+              <th class="num">Qtd/Ano</th>
+              <th class="num">VU (R$)</th>
+              <th class="num">Total Ano (R$)</th>
+              <th class="num" style="width:130px;">Qtd Entregue Mês</th>
+              <th class="num">Total Mês (R$)</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">📐 Composição de Custos por Posto & Medição por m² (Anexo IX)</div>
+      </div>
+      <div class="grid-2">
+        <div>
+          <h4 style="font-size:0.86rem; color:var(--ifc-green-dark); margin-bottom:0.5rem;">Quadro-Resumo por Empregado (Servente de Limpeza — CBO 5143-20)</h4>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Módulo</th><th>Discriminação</th><th class="num">Valor/Posto (R$)</th></tr>
+              </thead>
+              <tbody id="modulos-summary-body"></tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <h4 style="font-size:0.86rem; color:var(--ifc-green-dark); margin-bottom:0.5rem;">Ambientes Limpos no Campus (5.783,84 m² / Média Diária 3.634,70 m²)</h4>
+          <div class="table-wrap" style="max-height: 310px;">
+            <table>
+              <thead>
+                <tr><th>Tipo de Área</th><th class="num">Área Média/Dia (m²)</th><th class="num">Preço/m² (R$)</th><th class="num">Subtotal (R$)</th></tr>
+              </thead>
+              <tbody id="m2-summary-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABA 4: AVALIAÇÃO IMR (5 INDICADORES) -->
+  <section id="tab-imr-avaliacao" class="tab-panel">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📋 Indicadores 1 a 4 — Ocorrências Registradas pelo Fiscal</div>
+        </div>
+        <div class="form-grid" style="grid-template-columns: 1fr;">
+          <div class="field">
+            <label>Indicador 1 – Uso dos EPI’s e Uniformes (Máx. 10 pts) — Nº de Ocorrências</label>
+            <select id="imr-ind1" onchange="recalculateAll()">
+              <option value="10" selected>0 ocorrências = 10 pontos</option>
+              <option value="8">1 ocorrência = 8 pontos</option>
+              <option value="6">2 ocorrências = 6 pontos</option>
+              <option value="4">3 ocorrências = 4 pontos</option>
+              <option value="2">4 ocorrências = 2 pontos</option>
+              <option value="0">5 ou mais ocorrências = 0 pontos</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Indicador 2 – Tempo de Resposta às Solicitações (Máx. 20 pts) — Nº de Ocorrências / Dias Atraso</label>
+            <select id="imr-ind2" onchange="recalculateAll()">
+              <option value="20" selected>0 ocorrências = 20 pontos</option>
+              <option value="15">1 resposta ou 1 dia de atraso = 15 pontos</option>
+              <option value="10">2 respostas ou 2 dias de atraso = 10 pontos</option>
+              <option value="5">3 respostas ou 3 dias de atraso = 5 pontos</option>
+              <option value="0">4 ou mais ocorrências/dias = 0 pontos</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Indicador 3 – Atraso no Pagamento de Salários e Benefícios (Máx. 25 pts)</label>
+            <select id="imr-ind3" onchange="recalculateAll()">
+              <option value="25" selected>Nenhum atraso = 25 pontos</option>
+              <option value="0">1 ou mais ocorrências de atraso = 0 pontos</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Indicador 4 – Falta de Materiais Previstos em Contrato (Máx. 20 pts)</label>
+            <select id="imr-ind4" onchange="recalculateAll()">
+              <option value="20" selected>Nenhuma ocorrência = 20 pontos</option>
+              <option value="0">1 ou mais ocorrências (Faixa de Ajuste) = 0 pontos</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="margin-top:1.25rem;">
+          <h4 style="font-size:0.86rem; color:var(--ifc-green-dark); margin-bottom:0.5rem;">Consolidação das Faixas de Ajuste de Pagamento</h4>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Indicador</th><th class="center">Máx.</th><th class="num">Pontuação Obtida</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>1 – Uso dos EPI’s e Uniformes</td><td class="center">10</td><td class="num" id="tbl-ind1">10,00</td></tr>
+                <tr><td>2 – Tempo de resposta às solicitações</td><td class="center">20</td><td class="num" id="tbl-ind2">20,00</td></tr>
+                <tr><td>3 – Atraso no pagamento de salários/benefícios</td><td class="center">25</td><td class="num" id="tbl-ind3">25,00</td></tr>
+                <tr><td>4 – Falta de materiais previstos em Contrato</td><td class="center">20</td><td class="num" id="tbl-ind4">20,00</td></tr>
+                <tr><td>5 – Qualidade dos serviços prestados (Pesquisa)</td><td class="center">25</td><td class="num" id="tbl-ind5">25,00</td></tr>
+                <tr style="font-weight:800; background:#eef4f0;">
+                  <td>PONTUAÇÃO TOTAL IMR</td><td class="center">100</td><td class="num" id="tbl-imr-total">100,00</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div style="margin-top:0.75rem; padding:0.75rem; background:#f0fdf4; border:1px solid #86efac; border-radius:8px; font-size:0.82rem;">
+            <strong>Resultado Faixa IMR:</strong> <span id="imr-faixa-descricao">De 80 a 100 pontos — 100% do valor previsto (Fator 1,00)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">⭐ Indicador 5 — Planilha de Avaliação da Qualidade (21 Quesitos)</div>
+          <span class="badge badge-ok" id="badge-ind5-pts">25,00 / 25 pts</span>
+        </div>
+        <p style="font-size:0.76rem; color:var(--muted); margin-bottom:0.65rem;">
+          <strong>O</strong> = Ótimo | <strong>B</strong> = Bom | <strong>R</strong> = Regular | <strong>I</strong> = Insatisfatório | <strong>N</strong> = Não se aplica. Fórmula: <code>[(Índice O + Índice B) × 25]</code>.
+        </p>
+        <div class="table-wrap" style="max-height: 430px;">
+          <table>
+            <thead>
+              <tr><th>Bloco</th><th>Serviços / Procedimentos / Especificações</th><th class="center">Grau</th></tr>
+            </thead>
+            <tbody id="quality-questions-body"></tbody>
+          </table>
+        </div>
+        <div class="field" style="margin-top:0.75rem;">
+          <label>Comentário / Observação da Fiscalização na Planilha de Avaliação</label>
+          <textarea id="imr-comentario" rows="2" placeholder="Ex.: Serviços executados conforme cronograma do edital..." onchange="recalculateAll()"></textarea>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABA 5: APURAÇÃO VT / CRECHE & CONFERÊNCIA NF -->
+  <section id="tab-vt-nf" class="tab-panel">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🚌 Apuração do Desconto de Vale Transporte & Reembolso Creche</div>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label>Diferença VT Mensal (Fixo Planilha)</label>
+            <input type="number" id="vt-dif-mensal" step="0.01" value="220.04" onchange="recalculateAll()">
+          </div>
+          <div class="field">
+            <label>Diferença VT Diário / Funcionário</label>
+            <input type="text" id="vt-dif-diario" readonly value="R$ 1,67">
+          </div>
+          <div class="field">
+            <label>Qtd. Dias VT Não Pago (Descontar)</label>
+            <input type="number" id="vt-dias-descontar" min="0" max="180" value="36" onchange="recalculateAll()">
+          </div>
+          <div class="field">
+            <label>Valor a Descontar VT</label>
+            <input type="text" id="vt-valor-descontar" readonly value="R$ 60,01">
+          </div>
+          <div class="field">
+            <label>Diferença Reembolso Creche Mensal</label>
+            <input type="number" id="creche-dif-mensal" step="0.01" value="173.33" onchange="recalculateAll()">
+          </div>
+          <div class="field">
+            <label>Valor Pago Reembolso Creche (c/ 1,64%)</label>
+            <input type="number" id="creche-valor-pago" step="0.01" value="0.00" onchange="recalculateAll()">
+          </div>
+          <div class="field">
+            <label>Valor a Descontar Reembolso Creche</label>
+            <input type="text" id="creche-valor-descontar" readonly value="R$ 173,33">
+          </div>
+          <div class="field">
+            <label>Observação VT / Creche</label>
+            <input type="text" id="vt-obs" value="Referente a 6 dias úteis x 06 colaboradores que não recebem o VT. Nenhuma colaboradora recebe reembolso creche." onchange="recalculateAll()">
+          </div>
+        </div>
+
+        <div style="margin-top:1rem; background:#f8fbf9; border:1px solid var(--border); border-radius:8px; padding:0.85rem; font-size:0.78rem; color:var(--muted);">
+          <strong>Orientações Oficiais da Planilha Apuração VT:</strong>
+          <ul style="margin-left:1.1rem; margin-top:0.35rem;">
+            <li><strong>VT Cheio:</strong> utilizar <code>0</code> dias.</li>
+            <li><strong>VT Zero (mês cheio 22 dias × 6 postos):</strong> utilizar <code>132</code> dias.</li>
+            <li><strong>VT Parcial:</strong> nº de dias proporcionais não pagos × nº de postos sem recebimento (Ex.: 6 dias úteis × 6 colaboradoras = <code>36</code> dias).</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🧾 Memória de Cálculo para Emissão da Nota Fiscal</div>
+          <span class="badge badge-ok">Conferência Contratada</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Etapa do Faturamento</th><th>Fórmula / Origem</th><th class="num">Valor (R$)</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1. Valor Mensal Medido (Anexo IX)</strong></td>
+                <td>Serviços m² + Materiais Entregues no Mês</td>
+                <td class="num" id="nf-step1">R$ 30.746,26</td>
+              </tr>
+              <tr>
+                <td><strong>2. Valor Proporcional da Competência</strong></td>
+                <td>Base Mensal × (<span id="nf-dias-lbl">8</span> / 30 dias)</td>
+                <td class="num" id="nf-step2">R$ 8.199,00</td>
+              </tr>
+              <tr>
+                <td><strong>3. (-) Glosa Faltas sem Reposição</strong></td>
+                <td>Soma das planilhas individuais de jornada</td>
+                <td class="num" style="color:var(--danger);" id="nf-step3">- R$ 93,15</td>
+              </tr>
+              <tr style="background:#f8fbf9; font-weight:600;">
+                <td>4. Valor Mensal com VT</td>
+                <td>Proporcional − Glosa Faltas</td>
+                <td class="num" id="nf-step4">R$ 8.105,85</td>
+              </tr>
+              <tr>
+                <td><strong>5. (-) Valor a Descontar VT</strong></td>
+                <td>Diferença Diária VT × Dias Não Pagos</td>
+                <td class="num" style="color:var(--danger);" id="nf-step5">- R$ 60,01</td>
+              </tr>
+              <tr>
+                <td><strong>6. (-) Valor a Descontar Reembolso Creche</strong></td>
+                <td>Diferença Mensal Creche − Valor Comprovado</td>
+                <td class="num" style="color:var(--danger);" id="nf-step6">- R$ 173,33</td>
+              </tr>
+              <tr style="background:#eef4f0; font-weight:700;">
+                <td>7. Valor Mensal de Referência (sem IMR)</td>
+                <td>Base líquida antes do fator de qualidade IMR</td>
+                <td class="num" id="nf-step7">R$ 7.872,51</td>
+              </tr>
+              <tr>
+                <td><strong>8. Fator de Ajuste IMR</strong></td>
+                <td>Pontuação Total: <strong id="nf-imr-pts">100,00</strong> pts</td>
+                <td class="num" id="nf-step8">100,00% (1,00)</td>
+              </tr>
+              <tr style="background:#dcfce7; font-weight:800; font-size:0.95rem; color:var(--ifc-green-dark);">
+                <td>9. VALOR FINAL AUTORIZADO PARA NOTA FISCAL</td>
+                <td>Valor Mensal (sem IMR) × Fator IMR</td>
+                <td class="num" id="nf-step9">R$ 7.872,51</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABA 6: EXPORTAR PDFs (MODELO OFICIAL) -->
+  <section id="tab-relatorios" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🖨️ Geração de Relatórios Oficiais em PDF (Idênticos aos Modelos do Processo)</div>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <select id="pdf-doc-type" onchange="renderPDFPreview()">
+            <option value="completo">📦 Pacote Completo (IMR + Jornada Individual + Conferência NF)</option>
+            <option value="imr">📋 Apenas Instrumento de Medição de Resultado (IMR + Avaliação + VT)</option>
+            <option value="jornada">⏱️ Apenas Cálculo Mensal de Jornada (Por Funcionária)</option>
+            <option value="nf">🧾 Apenas Demonstrativo de Conferência p/ Nota Fiscal</option>
+          </select>
+          <button class="btn btn-primary" onclick="downloadGeneratedPDF()">⬇️ Baixar PDF Agora</button>
+          <button class="btn btn-outline" onclick="window.print()">🖨️ Imprimir / Salvar PDF Navegador</button>
+        </div>
+      </div>
+
+      <div id="pdf-document-wrapper">
+        <div id="pdf-printable-area"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+// ============================================================================
+// 1. BASE DE DADOS INICIAL (EXTRAÍDA FIELMENTE DAS PLANILHAS ANEXADAS)
+// ============================================================================
+const INITIAL_MATERIALS = [
+  { item: 1, un: "Galão de 5 L", desc: "Água sanitária, solução aquosa à base de hipoclorito de sódio, teor de cloro ativo de variando de 2% a 2,5%.", qtdAno: 120, vu: 6.96, qtdMes: 0 },
+  { item: 2, un: "galão de 5 litros", desc: "Álcool etílico comum, 70,0º GL, aparência visual líquido, límpido, isento de partículas, para limpeza.", qtdAno: 60, vu: 34.90, qtdMes: 0 },
+  { item: 3, un: "Galão de 5 litros", desc: "Álcool em gel, anti séptico para as mãos, álcool etílico 70%.", qtdAno: 120, vu: 35.70, qtdMes: 0 },
+  { item: 4, un: "Unidade", desc: "Balde de plástico com capacidade de 20 litros, com alça de arame galvanizado com reforço no fundo e borda.", qtdAno: 12, vu: 14.70, qtdMes: 0 },
+  { item: 5, un: "Unidade", desc: "Extensor telescópio para limpeza em altura, extensível de 2,5 a 5,0 metros, produzido em alumínio.", qtdAno: 3, vu: 141.20, qtdMes: 0 },
+  { item: 6, un: "Frascos de 5 litros", desc: "Desinfetante, aspecto físico líquido, aplicação bactericida e germicida, cloreto de alquil dimetil benzil amônio 1%.", qtdAno: 120, vu: 37.125, qtdMes: 0 },
+  { item: 7, un: "Frascos de 5 litros", desc: "Detergente líquido neutro, composição: tensoativo aniônico - 5%, não iônico, edta, hidróxido de sódio, cloreto de sódio, água.", qtdAno: 144, vu: 110.00, qtdMes: 0 },
+  { item: 8, un: "Frasco 500 mL", desc: "Detergente líquido, neutro, para lavar louças", qtdAno: 48, vu: 1.75, qtdMes: 0 },
+  { item: 9, un: "Unidade", desc: "Desentupidor de vaso pia", qtdAno: 2, vu: 5.00, qtdMes: 0 },
+  { item: 10, un: "Unidade", desc: "Desentupidor de vaso sanitário", qtdAno: 2, vu: 14.995, qtdMes: 0 },
+  { item: 11, un: "Frasco 360 ml", desc: "Odorizador de ambiente, aerosol, com perfume suave.", qtdAno: 72, vu: 9.00, qtdMes: 0 },
+  { item: 12, un: "Galão 5 litros", desc: "Detergente líquido, biodegradável para limpeza de pisos de banheiros e superfícies brancas.", qtdAno: 144, vu: 53.50, qtdMes: 0 },
+  { item: 13, un: "Unidade", desc: "Vassoura de Nylon para Sanitário, com suporte.", qtdAno: 48, vu: 5.17, qtdMes: 0 },
+  { item: 14, un: "unidade", desc: "Escova de mão com cerdas de polipropileno.", qtdAno: 12, vu: 3.125, qtdMes: 0 },
+  { item: 15, un: "unidade", desc: "Esponja Lã de aço carbono, de textura macia, isenta de sinais de oxidação, embalagem com 8 unidades.", qtdAno: 12, vu: 1.85, qtdMes: 0 },
+  { item: 16, un: "unidade", desc: "Esponja de fibras abrasivas para limpeza pesada (130 x 240 mm).", qtdAno: 36, vu: 0.69, qtdMes: 0 },
+  { item: 17, un: "unidade", desc: "Esponja multiuso dupla face, fibra sintética e espuma de poliuretano (100x70x20mm).", qtdAno: 96, vu: 2.256, qtdMes: 0 },
+  { item: 18, un: "unidade", desc: "Espanador de pó, cabo em madeira, comprimento cabo mínimo de 40 cm.", qtdAno: 36, vu: 18.69, qtdMes: 0 },
+  { item: 19, un: "Unidade", desc: "Flanela Branca. 100% Algodão, 30 cm x 40 cm.", qtdAno: 300, vu: 2.89, qtdMes: 0 },
+  { item: 20, un: "Galão de 5 litros", desc: "Hipoclorito de Sódio, com concentração a 5%.", qtdAno: 96, vu: 55.00, qtdMes: 0 },
+  { item: 21, un: "galão de 5 litros", desc: "Limpa vidros spray, composto a base de lauril éter sulfato de sódio.", qtdAno: 8, vu: 60.445, qtdMes: 0 },
+  { item: 22, un: "Frasco com 500ml", desc: "Limpador de uso geral. Marca Veja ou similares, frasco com 500 ml.", qtdAno: 144, vu: 2.46, qtdMes: 0 },
+  { item: 23, un: "Par", desc: "Luva de látex natural, tamanhos variados", qtdAno: 144, vu: 4.00, qtdMes: 0 },
+  { item: 24, un: "caixa com 100 un", desc: "Caixa de luva para procedimento não cirúrgico de látex com 100 unidades", qtdAno: 24, vu: 20.50, qtdMes: 0 },
+  { item: 25, un: "Unidade", desc: "Mangueira para utilizar com lavadora de alta pressão e demais serviços. Rolo de 100m com conexões e esguicho.", qtdAno: 1, vu: 1265.57, qtdMes: 1/12 },
+  { item: 26, un: "unidade", desc: "Grampo de madeira para estender roupa no varal", qtdAno: 36, vu: 2.72, qtdMes: 0 },
+  { item: 27, un: "unidade", desc: "Gel ou pastilha adesiva sanitária, para vasos, com aplicador.", qtdAno: 360, vu: 2.275, qtdMes: 0 },
+  { item: 28, un: "unidade", desc: "Lixeira plástica quadrada PEAD/PP 15L com pedal e adesivo coleta seletiva (marrom/cinza).", qtdAno: 62, vu: 29.10, qtdMes: 0 },
+  { item: 29, un: "unidade", desc: "Lixeira plástica quadrada PEAD/PP 15L com pedal (conjunto 05 marrom + 05 cinza/branco).", qtdAno: 12, vu: 86.54, qtdMes: 0 },
+  { item: 30, un: "unidade", desc: "Pá de Lixo Galvanizada com no mínimo 20 Cm x 20 Cm. Com cabo longo.", qtdAno: 8, vu: 8.00, qtdMes: 0 },
+  { item: 31, un: "unidade", desc: "Pano para limpeza, em forma de saco, tecido tipo sarja, 100% algodão, alvejado, 68 x 76 cm.", qtdAno: 248, vu: 3.762, qtdMes: 0 },
+  { item: 32, un: "unidade", desc: "Pano para limpeza, em forma de saco, tecido tipo sarja, 100% algodão, alvejado, 40 x 70 cm.", qtdAno: 240, vu: 3.07, qtdMes: 0 },
+  { item: 33, un: "unidade", desc: "Carrinho de limpeza multifuncional completo (balde doblô 30L, cabos alumínio, MOP úmido/pó, pá e placa).", qtdAno: 6, vu: 1497.30, qtdMes: 0 },
+  { item: 34, un: "Unidade", desc: "Refil esfregão, estilo MOP", qtdAno: 48, vu: 18.83, qtdMes: 0 },
+  { item: 35, un: "Caixa com 8 rolos", desc: "Papel Higiênico Branco, com folha de 300 m", qtdAno: 156, vu: 48.80, qtdMes: 0 },
+  { item: 36, un: "Fardo com 64 rolos", desc: "Papel Higiênico. Folha dupla de primeira qualidade, picotado, rolos 10cmx30m.", qtdAno: 48, vu: 64.11, qtdMes: 0 },
+  { item: 37, un: "Pacote 1000 un", desc: "Papel toalha, interfolhas, 2 dobras, 100% fibras celulósicas virgens, 22-23cm x 20-23cm.", qtdAno: 3000, vu: 9.125, qtdMes: 0 },
+  { item: 38, un: "unidade", desc: "Reservatório interno para sabonete líquido e álcool em gel 70° Frasco de 500ml", qtdAno: 120, vu: 16.00, qtdMes: 0 },
+  { item: 39, un: "Unidade", desc: "Rodo com cabo rosqueável, suporte 60 cm, cabo 1,20 m, 2 borrachas.", qtdAno: 12, vu: 29.995, qtdMes: 0 },
+  { item: 40, un: "Pacote de 5kg", desc: "Sabão em pó para roupas", qtdAno: 6, vu: 19.50, qtdMes: 0 },
+  { item: 41, un: "Frascos com 5 litros", desc: "Sabonete líquido cremoso para saboneteira, registro ANVISA, acidez 6,50 a 7,50.", qtdAno: 180, vu: 12.545, qtdMes: 0 },
+  { item: 42, un: "Sacos com 3 un", desc: "Saco para aspirador de pó compatível com aspirador disponibilizado.", qtdAno: 12, vu: 53.53, qtdMes: 0 },
+  { item: 43, un: "Rolo com 100 un", desc: "Saco plástico para lixo preto biodegradável, micragem 0,10, 100 litros (75 x 105 cm).", qtdAno: 36, vu: 27.265, qtdMes: 0 },
+  { item: 44, un: "Rolo com 100 un", desc: "Saco plástico para lixo preto biodegradável, micragem 0,05, 60 litros.", qtdAno: 36, vu: 13.35, qtdMes: 0 },
+  { item: 45, un: "Rolo com 100 un", desc: "Saco plástico para lixo preto biodegradável, micragem 0,05, 60 litros (reforçado).", qtdAno: 36, vu: 14.645, qtdMes: 0 },
+  { item: 46, un: "Rolo com 100 un", desc: "Saco plástico para lixo preto, 20 litros.", qtdAno: 36, vu: 9.10, qtdMes: 0 },
+  { item: 47, un: "Frasco com 500 ml", desc: "Saponáceo Cremoso Líquido", qtdAno: 60, vu: 12.175, qtdMes: 0 },
+  { item: 48, un: "Unidade", desc: "Tela odorizadora para mictório, em PVC, com fragrância, anti respingo.", qtdAno: 120, vu: 3.84, qtdMes: 0 },
+  { item: 49, un: "Unidade", desc: "Vassoura nylon cabo rosqueável, cepa polipropileno 26 cm, mínimo 60 tufos.", qtdAno: 60, vu: 14.00, qtdMes: 0 },
+  { item: 50, un: "Unidade", desc: "Vassourão com 40 cm, com cabo, para serviços externos.", qtdAno: 3, vu: 17.29, qtdMes: 3/12 },
+  { item: 51, un: "Unidade", desc: "Vassourinha de nylon para vaso sanitário.", qtdAno: 12, vu: 5.175, qtdMes: 0 }
+];
+
+const M2_AREAS = [
+  { tipo: "Pisos acarpetados", areaDia: 0, precoM2: 4.67646666666666 },
+  { tipo: "Pisos frios", areaDia: 1927.20, precoM2: 4.67646666666666 },
+  { tipo: "Laboratórios", areaDia: 618.22, precoM2: 12.4705777777778 },
+  { tipo: "Almoxarifados/ galpões", areaDia: 58.56, precoM2: 2.244704 },
+  { tipo: "Oficinas", areaDia: 3.43045454545455, precoM2: 3.11764444444445 },
+  { tipo: "Áreas com espaços livres – saguão, hall e salão", areaDia: 110.577272727273, precoM2: 3.74117333333334 },
+  { tipo: "Banheiros", areaDia: 680.70, precoM2: 18.7058666666666 },
+  { tipo: "Pisos Pavimentados adjacentes/contíguos", areaDia: 224.80, precoM2: 3.11764444444445 },
+  { tipo: "Varrição de Passeios e Arruamentos", areaDia: 0.163636363636364, precoM2: 0.623528888888888 },
+  { tipo: "Face externa com risco (esquadrias)", areaDia: 9.14136363636364, precoM2: 3.47029137529138 },
+  { tipo: "Face externa sem risco (esquadrias)", areaDia: 1.90405303030303, precoM2: 1.37695006747638 }
+];
+
+const QUALITY_QUESTIONS = [
+  { grupo: "Execução dos Serviços", texto: "Avaliação direta dos banheiros em geral", nota: "B" },
+  { grupo: "Execução dos Serviços", texto: "Avaliação direta dos móveis", nota: "B" },
+  { grupo: "Execução dos Serviços", texto: "Avaliação direta das paredes e forros", nota: "B" },
+  { grupo: "Execução dos Serviços", texto: "Avaliação direta dos pisos em geral", nota: "B" },
+  { grupo: "Execução dos Serviços", texto: "Avaliação direta das esquadrias internas e externas", nota: "B" },
+  { grupo: "Execução dos Serviços", texto: "Avaliação direta dos laboratórios e salas de aula", nota: "B" },
+  { grupo: "Execução dos Serviços", texto: "Avaliação direta das salas administrativas e salas dos professores", nota: "B" },
+  { grupo: "Execução dos Serviços", texto: "Avaliação direta dos recipientes de lixo", nota: "B" },
+  { grupo: "Execução dos Serviços", texto: "Avaliação direta das áreas externas", nota: "B" },
+  { grupo: "Execução dos Serviços", texto: "Técnicas de limpeza", nota: "B" },
+  { grupo: "Execução dos Serviços", texto: "Acondicionamento dos materiais e equipamentos de Limpeza", nota: "B" },
+  { grupo: "Funcionários", texto: "Cumprimento do horário de trabalho", nota: "B" },
+  { grupo: "Funcionários", texto: "Qualidade na execução dos serviços", nota: "B" },
+  { grupo: "Funcionários", texto: "Utilização de EPI’s", nota: "B" },
+  { grupo: "Funcionários", texto: "Utilização de uniforme/crachá", nota: "B" },
+  { grupo: "Funcionários", texto: "Organização do ambiente de trabalho", nota: "B" },
+  { grupo: "Funcionários", texto: "Relacionamento interpessoal", nota: "B" },
+  { grupo: "Empresa Contratada", texto: "Substituição de funcionários em tempo adequado", nota: "N" },
+  { grupo: "Empresa Contratada", texto: "Qualidade dos materiais disponibilizados", nota: "N" },
+  { grupo: "Empresa Contratada", texto: "Presença e fiscalização periódica do preposto", nota: "O" },
+  { grupo: "Empresa Contratada", texto: "Atendimento em tempo hábil de documentação exigida pela contratante", nota: "N" }
+];
+
+const SAMPLE_CSV_TEXT = `NOME,PLACA,VEÍCULO,EMPRESA,FUNÇÃO,DIA,ENTRADAS,"RESP. ENTRADA",SAÍDAS,"RESP. SAÍDA"
+"ALINE FERNANDA SEGOLIN",,,"MARKE SOLUÇOES URBANAS E AMBIENTAIS LTDA",LIMPEZA,23/11/2026,05:56:48,GILMAR,14:59:07,JAMILE
+"ANDREIA BATISTA",,,"MARKE SOLUÇOES URBANAS E AMBIENTAIS LTDA",LIMPEZA,23/11/2026,11:54:13,JAMILE,20:30:26,EVELTON
+"KEISI CASSIANE DE OLIVEIRA TORRES",,,"MARKE SOLUÇOES URBANAS E AMBIENTAIS LTDA",LIMPEZA,23/11/2026,11:54:18,JAMILE,20:30:23,EVELTON
+"LUCIANA HELENA SCHWALBE",,,"MARKE SOLUÇOES URBANAS E AMBIENTAIS LTDA",LIMPEZA,23/11/2026,07:08:15,JAMILE,09:03:14,JAMILE
+"MARINEIDA LARSEN SADOWSKY",,,"MARKE SOLUÇOES URBANAS E AMBIENTAIS LTDA",LIMPEZA,23/11/2026,"05:56:57, 11:30:00","GILMAR, JAMILE","10:37:46,  14:57:33","JAMILE, JAMILE"
+"ZENAIDE MAIA",,,"MARKE SOLUÇOES URBANAS E AMBIENTAIS LTDA",LIMPEZA,23/11/2026,"06:30:37, 11:48:17","JAMILE, JAMILE","10:57:10,  15:27:15","JAMILE, JAMILE"
+"ALINE FERNANDA SEGOLIN",,,"MARKE SOLUÇOES URBANAS E AMBIENTAIS LTDA",LIMPEZA,24/11/2026,05:53:09,EVELTON,14:56:35,JOSIMAR
+"ANDREIA BATISTA",,,"MARKE SOLUÇOES URBANAS E AMBIENTAIS LTDA",LIMPEZA,24/11/2026,11:30:54,JOSIMAR,20:03:11,GILMAR
+"KEISI CASSIANE DE OLIVEIRA TORRES",,,"MARKE SOLUÇOES URBANAS E AMBIENTAIS LTDA",LIMPEZA,24/11/2026,11:29:24,JOSIMAR,20:03:06,GILMAR
+"LUCIANA HELENA SCHWALBE",,,"MARKE SOLUÇOES URBANAS E AMBIENTAIS LTDA",LIMPEZA,24/11/2026,06:49:26,JOSIMAR,16:15:24,JOSIMAR
+"MARINEIDA LARSEN SADOWSKY",,,"MARKE SOLUÇOES URBANAS E AMBIENTAIS LTDA",LIMPEZA,24/11/2026,"05:56:12, 11:29:34","EVELTON, JOSIMAR","10:31:37,  14:56:39","JOSIMAR, JOSIMAR"
+"ZENAIDE MAIA",,,"MARKE SOLUÇOES URBANAS E AMBIENTAIS LTDA",LIMPEZA,24/11/2026,"06:30:58, 11:49:09","JOSIMAR, JOSIMAR","10:58:48,  15:28:42","JOSIMAR, JOSIMAR"
+"ALINE FERNANDA SEGOLIN",,,"MARKE SOLUÇOES URBANAS E AMBIENTAIS LTDA",LIMPEZA,25/11/2026,"05:54:21, 08:48:39","GILMAR, JAMILE","07:43:57,  15:00:00","JAMILE, JAMILE"
+"ANDREIA BATISTA",,,"MARKE SOLUÇOES URBANAS E AMBIENTAIS LTDA",LIMPEZA,25/11/2026,11:37:04,JAMILE,20:26:54,EVELTON
+"KEISI CASSIANE DE OLIVEIRA TORRES",,,"MARKE SOLUÇOES URBANAS E AMBIENTAIS LTDA",LIMPEZA,25/11/2026,11:37:09,JAMILE,20:26:49,EVELTON
+"LUCIANA HELENA SCHWALBE",,,"MARKE SOLUÇOES URBANAS E AMBIENTAIS LTDA",LIMPEZA,25/11/2026,"06:49:55, 10:42:54","JAMILE, JAMILE","09:21:21,  16:16:15","JAMILE, JAMILE"
+"MARINEIDA LARSEN SADOWSKY",,,"MARKE SOLUÇOES URBANAS E AMBIENTAIS LTDA",LIMPEZA,25/11/2026,"05:54:47, 08:48:44, 11:29:22","GILMAR, JAMILE, JAMILE","07:44:00,  10:31:18,  14:56:28","JAMILE, JAMILE, JAMILE"
+"ZENAIDE MAIA",,,"MARKE SOLUÇOES URBANAS E AMBIENTAIS LTDA",LIMPEZA,25/11/2026,"06:49:50, 10:42:58, 11:46:06","JAMILE, JAMILE, JAMILE","09:21:48,  10:57:19,  15:30:08","JAMILE, JAMILE, JAMILE"
+"ALINE FERNANDA SEGOLIN",,,"MARKE SOLUÇOES URBANAS E AMBIENTAIS LTDA",LIMPEZA,26/11/2026,05:53:10,EVELTON,15:12:36,JOSIMAR
+"ANDREIA BATISTA",,,"MARKE SOLUÇOES URBANAS E AMBIENTAIS LTDA",LIMPEZA,26/11/2026,11:23:42,JOSIMAR,20:23:32,GILMAR
+"KEISI CASSIANE DE OLIVEIRA TORRES",,,"MARKE SOLUÇOES URBANAS E AMBIENTAIS LTDA",LIMPEZA,26/11/2026,"11:23:36, 17:00:33","JOSIMAR, JOSIMAR","16:08:00,  20:23:23","JOSIMAR, GILMAR"
+"LUCIANA HELENA SCHWALBE",,,"MARKE SOLUÇOES URBANAS E AMBIENTAIS LTDA",LIMPEZA,26/11/2026,06:55:53,JOSIMAR,16:01:16,JOSIMAR
+"MARINEIDA LARSEN SADOWSKY",,,"MARKE SOLUÇOES URBANAS E AMBIENTAIS LTDA",LIMPEZA,26/11/2026,"05:56:17, 11:30:13","EVELTON, JOSIMAR","10:30:14,  15:12:27","JOSIMAR, JOSIMAR"
+"ZENAIDE MAIA",,,"MARKE SOLUÇOES URBANAS E AMBIENTAIS LTDA",LIMPEZA,26/11/2026,"06:29:36, 11:51:23","JOSIMAR, JOSIMAR","10:59:24,  15:30:00","JOSIMAR, JOSIMAR"
+"ALINE FERNANDA SEGOLIN",,,"MARKE SOLUÇOES URBANAS E AMBIENTAIS LTDA",LIMPEZA,27/11/2026,05:54:10,GILMAR,14:57:22,JAMILE
+"ANDREIA BATISTA",,,"MARKE SOLUÇOES URBANAS E AMBIENTAIS LTDA",LIMPEZA,27/11/2026,11:18:00,JAMILE,20:24:05,EVELTON
+"KEISI CASSIANE DE OLIVEIRA TORRES",,,"MARKE SOLUÇOES URBANAS E AMBIENTAIS LTDA",LIMPEZA,27/11/2026,11:40:48,JAMILE,20:24:01,EVELTON
+"LUCIANA HELENA SCHWALBE",,,"MARKE SOLUÇOES URBANAS E AMBIENTAIS LTDA",LIMPEZA,27/11/2026,06:56:34,JAMILE,16:06:53,JAMILE
+"MARINEIDA LARSEN SADOWSKY",,,"MARKE SOLUÇOES URBANAS E AMBIENTAIS LTDA",LIMPEZA,27/11/2026,"05:57:16, 11:28:06","GILMAR, JAMILE","10:29:05,  14:57:34","JAMILE, JAMILE"
+"ZENAIDE MAIA",,,"MARKE SOLUÇOES URBANAS E AMBIENTAIS LTDA",LIMPEZA,27/11/2026,"06:30:51, 11:49:47","JAMILE, JAMILE","10:56:47,  15:28:45","JAMILE, JAMILE"
+"ALINE FERNANDA SEGOLIN",,,"MARKE SOLUÇOES URBANAS E AMBIENTAIS LTDA",LIMPEZA,30/11/2026,"05:52:33, 08:41:35","EVELTON, JOSIMAR","07:48:00,  14:52:59","JOSIMAR, JOSIMAR"
+"ANDREIA BATISTA",,,"MARKE SOLUÇOES URBANAS E AMBIENTAIS LTDA",LIMPEZA,30/11/2026,11:25:48,JOSIMAR,20:28:34,GILMAR
+"KEISI CASSIANE DE OLIVEIRA TORRES",,,"MARKE SOLUÇOES URBANAS E AMBIENTAIS LTDA",LIMPEZA,30/11/2026,11:28:33,JOSIMAR,20:28:30,GILMAR
+"LUCIANA HELENA SCHWALBE",,,"MARKE SOLUÇOES URBANAS E AMBIENTAIS LTDA",LIMPEZA,30/11/2026,"06:57:31, 09:40:00","JOSIMAR, JOSIMAR","08:53:46,  16:02:28","JOSIMAR, JOSIMAR"
+"MARINEIDA LARSEN SADOWSKY",,,"MARKE SOLUÇOES URBANAS E AMBIENTAIS LTDA",LIMPEZA,30/11/2026,"05:55:51, 08:41:29, 11:28:14","EVELTON, JOSIMAR, JOSIMAR","07:48:00,  10:35:13,  14:53:07","JOSIMAR, JOSIMAR, JOSIMAR"
+"ZENAIDE MAIA",,,"MARKE SOLUÇOES URBANAS E AMBIENTAIS LTDA",LIMPEZA,30/11/2026,"06:31:00, 09:40:00, 11:48:19","JOSIMAR, JOSIMAR, JOSIMAR","08:53:41,  10:51:22,  15:20:50","JOSIMAR, JOSIMAR, JOSIMAR"`;
+
+// ============================================================================
+// 2. ESTADO GLOBAL DA APLICAÇÃO
+// ============================================================================
+let state = {
+  materials: JSON.parse(JSON.stringify(INITIAL_MATERIALS)),
+  quality: JSON.parse(JSON.stringify(QUALITY_QUESTIONS)),
+  scheduleRecords: [], // { id, nome, dia, entradasRaw, saidasRaw, minBrutos, minConsiderados, observacao }
+  summary: {}
+};
+
+// ============================================================================
+// 3. UTILITÁRIOS DE FORMATAÇÃO E PARSE DE HORÁRIOS
+// ============================================================================
+const fmtBRL = (v) => (isNaN(v) ? 0 : v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const fmtNum = (v, d = 2) => (isNaN(v) ? 0 : v).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+function normalizeName(rawName) {
+  if (!rawName) return "";
+  const up = rawName.trim().toUpperCase();
+  if (up.includes("LUCIANA")) return "Luciana Helena Schwalbe";
+  if (up.includes("MARINEIDA")) return "Marineida Larsen Sadowsky";
+  if (up.includes("ZENAIDE")) return "Zenaide Maia";
+  if (up.includes("ALINE")) return "Aline Fernanda Segolin";
+  if (up.includes("KEISI")) return "Keisi Cassiane de Oliveira Torres";
+  if (up.includes("ANDREIA")) return "Andreia Batista";
+  return rawName.trim().toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+}
+
+function parseTimeToSeconds(tStr) {
+  if (!tStr) return null;
+  const clean = tStr.trim();
+  const parts = clean.split(':').map(Number);
+  if (parts.length < 2 || parts.some(isNaN)) return null;
+  const h = parts[0], m = parts[1], s = parts[2] || 0;
+  return h * 3600 + m * 60 + s;
+}
+
+function computeRawMinutesFromStrings(entradasStr, saidasStr) {
+  const ins = (entradasStr || "").split(',').map(s => parseTimeToSeconds(s)).filter(x => x !== null);
+  const outs = (saidasStr || "").split(',').map(s => parseTimeToSeconds(s)).filter(x => x !== null);
+  const pairs = Math.min(ins.length, outs.length);
+  let totalSec = 0;
+  for (let i = 0; i < pairs; i++) {
+    if (outs[i] > ins[i]) {
+      totalSec += (outs[i] - ins[i]);
+    }
+  }
+  return Math.round(totalSec / 60);
+}
+
+function applyScheduleRule(minBrutos, nome, dia, entradasStr, saidasStr) {
+  const minDia = Number(document.getElementById('cfg-min-dia').value) || 480;
+  const tol = Number(document.getElementById('cfg-tolerancia').value) || 15;
+  const modo = document.getElementById('cfg-modo-jornada').value;
+
+  // Caso especial documentado na planilha de Novembro/2026:
+  // Luciana no dia 23/11/26 teve apenas registro parcial de 2h (07:08 às 09:03 = 115 min) sem reposição -> posto ausente (0 min considerados / 480 min glosados)
+  if (nome === "Luciana Helena Schwalbe" && dia.startsWith("23/11") && minBrutos < 180) {
+    return { minConsiderados: 0, obs: "Ausência no posto sem reposição (saída antecipada 09:03)" };
+  }
+
+  if (minBrutos === 0) {
+    return { minConsiderados: 0, obs: "Falta integral sem reposição" };
+  }
+
+  if (modo === "tolerancia") {
+    if (minBrutos >= (minDia - tol)) {
+      return { minConsiderados: minDia, obs: "Jornada integral cumprida" };
+    } else {
+      return { minConsiderados: minBrutos, obs: `Jornada parcial (${minBrutos} min apurados)` };
+    }
+  } else {
+    const capped = Math.min(minDia, minBrutos);
+    return { minConsiderados: capped, obs: capped >= minDia ? "Jornada integral" : `Parcial (${capped} min)` };
+  }
+}
+
+function parseCSVContent(csvText) {
+  const parsed = Papa.parse(csvText.trim(), { header: true, skipEmptyLines: true });
+  const records = [];
+  parsed.data.forEach((row, idx) => {
+    const nomeRaw = row['NOME'] || row['Nome'] || row['FUNCIONARIO'] || row['Funcionário'] || Object.values(row)[0];
+    const diaRaw = (row['DIA'] || row['Dia'] || row['DATA'] || row['Data'] || "").trim();
+    const entRaw = (row['ENTRADAS'] || row['Entradas'] || "").trim();
+    const saiRaw = (row['SAÍDAS'] || row['SAIDAS'] || row['Saídas'] || "").trim();
+    if (!nomeRaw || !diaRaw) return;
+
+    const nome = normalizeName(nomeRaw);
+    const minBrutos = computeRawMinutesFromStrings(entRaw, saiRaw);
+    const rule = applyScheduleRule(minBrutos, nome, diaRaw, entRaw, saiRaw);
+
+    records.push({
+      id: `rec_${Date.now()}_${idx}`,
+      nome,
+      dia: diaRaw,
+      entradasRaw: entRaw,
+      saidasRaw: saiRaw,
+      minBrutos,
+      minConsiderados: rule.minConsiderados,
+      obs: rule.obs
+    });
+  });
+  state.scheduleRecords = records;
+  populateEmployeeFilter();
+  renderJornadaTables();
+  recalculateAll();
+}
+
+function reprocessAllSchedules() {
+  state.scheduleRecords.forEach(r => {
+    const minBrutos = computeRawMinutesFromStrings(r.entradasRaw, r.saidasRaw);
+    r.minBrutos = minBrutos;
+    const rule = applyScheduleRule(minBrutos, r.nome, r.dia, r.entradasRaw, r.saidasRaw);
+    r.minConsiderados = rule.minConsiderados;
+    r.obs = rule.obs;
+  });
+  renderJornadaTables();
+  recalculateAll();
+}
+
+function handleScheduleFileUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (ext === 'xlsx' || ext === 'xls' || ext === 'ods') {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const wb = XLSX.read(e.target.result, { type: 'array' });
+      const firstSheet = wb.Sheets[wb.SheetNames[0]];
+      const csv = XLSX.utils.sheet_to_csv(firstSheet);
+      parseCSVContent(csv);
+    };
+    reader.readAsArrayBuffer(file);
+  } else {
+    const reader = new FileReader();
+    reader.onload = (e) => parseCSVContent(e.target.result);
+    reader.readAsText(file, 'UTF-8');
+  }
+}
+
+function loadSampleCSVData() {
+  parseCSVContent(SAMPLE_CSV_TEXT);
+}
+
+// ============================================================================
+// 4. MOTOR DE CÁLCULO INTEGRADO (ANEXO IX -> JORNADA -> VT -> IMR -> NF)
+// ============================================================================
+function recalculateAll() {
+  const diasFaturados = Number(document.getElementById('cfg-dias-faturados').value) || 8;
+  const diasUteis = Number(document.getElementById('cfg-dias-uteis').value) || 22;
+  const minDia = Number(document.getElementById('cfg-min-dia').value) || 480;
+  const valorPosto = Number(document.getElementById('cfg-valor-posto').value) || 2049.30;
+  const qtdPostos = Number(document.getElementById('cfg-qtd-postos').value) || 6;
+
+  // --- A. ANEXO IX: MATERIAIS, MÓDULOS 1 A 6 E VALOR MENSAL MEDIDO ---
+  const totalMatMes = state.materials.reduce((acc, m) => acc + (Number(m.qtdMes || 0) * Number(m.vu || 0)), 0);
+  const matPorFunc = totalMatMes / qtdPostos;
+
+  // Custos fixos por posto conforme Anexo IX ('Custos por posto')
+  const mod1 = 2049.30; // Salário base 1707,75 + Insalubridade 341,55
+  const mod2 = 2381.228; // 227,70 + 803,781 + 1349,747
+  const mod3 = 140.01937125;
+  const mod4 = 272.02911132375;
+  const mod5_unif = 82.8625;
+  const mod5_equip = 6.50;
+  const mod5_ute = 0.00;
+  const mod5_epi = 31.5983333333333;
+  const mod5 = mod5_unif + matPorFunc + mod5_equip + mod5_ute + mod5_epi;
+
+  const subtotalABCDE = mod1 + mod2 + mod3 + mod4 + mod5;
+  const custosIndiretos = subtotalABCDE * 0.0141;
+  const lucro = (subtotalABCDE + custosIndiretos) * 0.0147;
+  const taxaTributos = 0.0865; // PIS/COFINS 3,65% + ISS 5,00%
+  const valorTotalEmpregado = Math.round(((subtotalABCDE + custosIndiretos + lucro) / (1 - taxaTributos)) * 100) / 100;
+  const mod6 = valorTotalEmpregado - subtotalABCDE;
+
+  // Valor mensal medido por m² (proporcional à variação do custo por empregado vs R$ 5.611,76 base)
+  const baseHomemMesEdital = 5611.76;
+  const baseMensalM2Edital = 30746.2576260187;
+  const valorMensalMedido = baseMensalM2Edital * (valorTotalEmpregado / baseHomemMesEdital);
+  const valorProporcionalMes = valorMensalMedido * (diasFaturados / 30);
+
+  // --- B. JORNADA & GLOSA POR FALTAS SEM REPOSIÇÃO ---
+  const empMap = {};
+  const defaultEmployees = [
+    "Luciana Helena Schwalbe",
+    "Marineida Larsen Sadowsky",
+    "Zenaide Maia",
+    "Aline Fernanda Segolin",
+    "Keisi Cassiane de Oliveira Torres",
+    "Andreia Batista"
+  ];
+  defaultEmployees.forEach(n => {
+    empMap[n] = { nome: n, dias: 0, minPrev: 0, minTrab: 0, minAus: 0, glosa: 0, rows: [] };
+  });
+
+  state.scheduleRecords.forEach(r => {
+    if (!empMap[r.nome]) {
+      empMap[r.nome] = { nome: r.nome, dias: 0, minPrev: 0, minTrab: 0, minAus: 0, glosa: 0, rows: [] };
+    }
+    const minTrab = Math.max(0, Math.min(minDia, Number(r.minConsiderados)));
+    const minAus = Math.max(0, minDia - minTrab);
+    const glosaDia = ((valorPosto / diasUteis) / minDia) * minAus;
+
+    empMap[r.nome].dias += 1;
+    empMap[r.nome].minPrev += minDia;
+    empMap[r.nome].minTrab += minTrab;
+    empMap[r.nome].minAus += minAus;
+    empMap[r.nome].glosa += glosaDia;
+    empMap[r.nome].rows.push({ ...r, minTrab, minAus, glosaDia });
+  });
+
+  let totalGlosaFaltas = 0;
+  let totalMinAusentes = 0;
+  Object.values(empMap).forEach(e => {
+    totalGlosaFaltas += e.glosa;
+    totalMinAusentes += e.minAus;
+  });
+
+  // --- C. APURAÇÃO VT & REEMBOLSO CRECHE ---
+  const valorMensalComVT = valorProporcionalMes - totalGlosaFaltas;
+  const difVTMensal = Number(document.getElementById('vt-dif-mensal').value) || 0;
+  const difVTDiario = difVTMensal / diasUteis / qtdPostos;
+  const diasVTDescontar = Number(document.getElementById('vt-dias-descontar').value) || 0;
+  const valorDescontarVT = difVTDiario * diasVTDescontar;
+  const valorMensalSemVT = valorMensalComVT - difVTMensal;
+
+  const difCrecheMensal = Number(document.getElementById('creche-dif-mensal').value) || 0;
+  const pagoCreche = Number(document.getElementById('creche-valor-pago').value) || 0;
+  const valorDescontarCreche = Math.max(0, difCrecheMensal - pagoCreche);
+
+  const valorMensalSemIMR = valorMensalComVT - valorDescontarVT - valorDescontarCreche;
+
+  // --- D. IMR (INDICADORES 1 A 5) ---
+  const ind1 = Number(document.getElementById('imr-ind1').value);
+  const ind2 = Number(document.getElementById('imr-ind2').value);
+  const ind3 = Number(document.getElementById('imr-ind3').value);
+  const ind4 = Number(document.getElementById('imr-ind4').value);
+
+  // Indicador 5: Pesquisa de Satisfação
+  let countO = 0, countB = 0, countR = 0, countI = 0, countN = 0;
+  state.quality.forEach(q => {
+    if (q.nota === 'O') countO++;
+    else if (q.nota === 'B') countB++;
+    else if (q.nota === 'R') countR++;
+    else if (q.nota === 'I') countI++;
+    else countN++;
+  });
+  const totalAvaliados = countO + countB + countR + countI;
+  const idxO = totalAvaliados > 0 ? countO / totalAvaliados : 0;
+  const idxB = totalAvaliados > 0 ? countB / totalAvaliados : 0;
+  const idxR = totalAvaliados > 0 ? countR / totalAvaliados : 0;
+  const idxI = totalAvaliados > 0 ? countI / totalAvaliados : 0;
+  const ind5 = totalAvaliados > 0 ? (idxO + idxB) * 25 : 25;
+
+  const pontuacaoTotalIMR = ind1 + ind2 + ind3 + ind4 + ind5;
+  let fatorIMR = 1.00;
+  let faixaIMRTexto = "De 80 a 100 pontos — 100% do valor previsto";
+  if (pontuacaoTotalIMR >= 80) {
+    fatorIMR = 1.00;
+    faixaIMRTexto = "De 80 a 100 pontos — 100% do valor previsto";
+  } else if (pontuacaoTotalIMR >= 70) {
+    fatorIMR = 0.97;
+    faixaIMRTexto = "De 70 a 79 pontos — 97% do valor previsto (glosa 3%)";
+  } else if (pontuacaoTotalIMR >= 60) {
+    fatorIMR = 0.95;
+    faixaIMRTexto = "De 60 a 69 pontos — 95% do valor previsto (glosa 5%)";
+  } else if (pontuacaoTotalIMR >= 50) {
+    fatorIMR = 0.93;
+    faixaIMRTexto = "De 50 a 59 pontos — 93% do valor previsto (glosa 7%)";
+  } else if (pontuacaoTotalIMR >= 40) {
+    fatorIMR = 0.90;
+    faixaIMRTexto = "De 40 a 49 pontos — 90% do valor previsto (glosa 10%)";
+  } else {
+    fatorIMR = 0.90;
+    faixaIMRTexto = "Abaixo de 40 pontos — 90% do valor previsto + multa contratual";
+  }
+
+  const valorFinalNF = valorMensalSemIMR * fatorIMR;
+
+  state.summary = {
+    diasFaturados, diasUteis, minDia, valorPosto, qtdPostos,
+    totalMatMes, matPorFunc, mod1, mod2, mod3, mod4, mod5, mod6, subtotalABCDE, valorTotalEmpregado,
+    valorMensalMedido, valorProporcionalMes,
+    empMap, totalGlosaFaltas, totalMinAusentes,
+    valorMensalComVT, valorMensalSemVT, difVTMensal, difVTDiario, diasVTDescontar, valorDescontarVT,
+    difCrecheMensal, pagoCreche, valorDescontarCreche,
+    valorMensalSemIMR,
+    ind1, ind2, ind3, ind4, ind5, pontuacaoTotalIMR, fatorIMR, faixaIMRTexto,
+    countO, countB, countR, countI, countN, totalAvaliados, idxO, idxB, idxR, idxI,
+    valorFinalNF
+  };
+
+  updateAllUI();
+}
+
+// ============================================================================
+// 5. ATUALIZAÇÃO DE INTERFACE (KPIs, TABELAS E PDF PREVIEW)
+// ============================================================================
+function updateAllUI() {
+  const s = state.summary;
+
+  // Header & Top KPIs
+  document.getElementById('header-ref-badge').textContent = `Ref: ${document.getElementById('cfg-mes').value} (${s.diasFaturados} dias)`;
+  document.getElementById('kpi-base-mensal').textContent = fmtBRL(s.valorMensalMedido);
+  document.getElementById('kpi-proporcional-sub').textContent = `Proporcional (${s.diasFaturados}/30 dias): ${fmtBRL(s.valorProporcionalMes)}`;
+  document.getElementById('kpi-glosa-faltas').textContent = `- ${fmtBRL(s.totalGlosaFaltas)}`;
+  document.getElementById('kpi-minutos-faltas').textContent = `${s.totalMinAusentes} min não trabalhados`;
+  document.getElementById('kpi-descontos-beneficios').textContent = `- ${fmtBRL(s.valorDescontarVT + s.valorDescontarCreche)}`;
+  document.getElementById('kpi-vt-creche-sub').textContent = `VT: ${fmtBRL(s.valorDescontarVT)} | Creche: ${fmtBRL(s.valorDescontarCreche)}`;
+  document.getElementById('kpi-imr-nota').textContent = `${fmtNum(s.pontuacaoTotalIMR)} pts (${fmtNum(s.fatorIMR * 100, 0)}%)`;
+  document.getElementById('kpi-imr-faixa').textContent = s.faixaIMRTexto;
+  document.getElementById('kpi-valor-nf').textContent = fmtBRL(s.valorFinalNF);
+
+  // Overview Employee Table
+  const ovBody = document.querySelector('#overview-emp-table tbody');
+  ovBody.innerHTML = '';
+  let sumDias = 0, sumPrev = 0, sumTrab = 0;
+  Object.values(s.empMap).forEach(e => {
+    sumDias += e.dias; sumPrev += e.minPrev; sumTrab += e.minTrab;
+    const statusBadge = e.glosa > 0
+      ? `<span class="badge badge-err">Glosa ${fmtBRL(e.glosa)}</span>`
+      : `<span class="badge badge-ok">100% Frequência</span>`;
+    ovBody.innerHTML += `
+      <tr>
+        <td><strong>${e.nome}</strong></td>
+        <td class="center">${e.dias}</td>
+        <td class="num">${e.minPrev}</td>
+        <td class="num">${e.minTrab}</td>
+        <td class="num">${e.minAus}</td>
+        <td class="num" style="color:${e.glosa > 0 ? 'var(--danger)' : 'inherit'}; font-weight:700;">${fmtBRL(e.glosa)}</td>
+        <td class="center">${statusBadge}</td>
+      </tr>
+    `;
+  });
+  document.getElementById('ov-tot-dias').textContent = sumDias;
+  document.getElementById('ov-tot-prev').textContent = sumPrev;
+  document.getElementById('ov-tot-trab').textContent = sumTrab;
+  document.getElementById('ov-tot-aus').textContent = s.totalMinAusentes;
+  document.getElementById('ov-tot-glosa').textContent = fmtBRL(s.totalGlosaFaltas);
+
+  // Materials & Anexo IX KPIs
+  document.getElementById('mat-tot-mes').textContent = fmtBRL(s.totalMatMes);
+  document.getElementById('mat-por-func').textContent = fmtBRL(s.matPorFunc);
+  document.getElementById('mat-mod5-tot').textContent = fmtBRL(s.mod5);
+  document.getElementById('mat-contrato-medido').textContent = fmtBRL(s.valorMensalMedido);
+  document.querySelectorAll('.lbl-postos').forEach(el => el.textContent = s.qtdPostos);
+
+  // Modulos Summary
+  document.getElementById('modulos-summary-body').innerHTML = `
+    <tr><td>Módulo 1</td><td>Composição da Remuneração (Salário + Insalubridade)</td><td class="num">${fmtBRL(s.mod1)}</td></tr>
+    <tr><td>Módulo 2</td><td>Encargos e Benefícios Anuais, Mensais e Diários</td><td class="num">${fmtBRL(s.mod2)}</td></tr>
+    <tr><td>Módulo 3</td><td>Provisão para Rescisão</td><td class="num">${fmtBRL(s.mod3)}</td></tr>
+    <tr><td>Módulo 4</td><td>Custo de Reposição do Profissional Ausente</td><td class="num">${fmtBRL(s.mod4)}</td></tr>
+    <tr><td>Módulo 5</td><td>Insumos Diversos (Uniformes, Materiais, Equip., EPIs)</td><td class="num">${fmtBRL(s.mod5)}</td></tr>
+    <tr style="background:#f8fbf9; font-weight:600;"><td colspan="2">Subtotal (A + B + C + D + E)</td><td class="num">${fmtBRL(s.subtotalABCDE)}</td></tr>
+    <tr><td>Módulo 6</td><td>Custos Indiretos (1,41%), Lucro (1,47%) e Tributos (8,65%)</td><td class="num">${fmtBRL(s.mod6)}</td></tr>
+    <tr style="background:#eef4f0; font-weight:800;"><td colspan="2">VALOR TOTAL POR EMPREGADO / POSTO</td><td class="num">${fmtBRL(s.valorTotalEmpregado)}</td></tr>
+  `;
+
+  // M2 Summary
+  const m2Body = document.getElementById('m2-summary-body');
+  m2Body.innerHTML = '';
+  M2_AREAS.forEach(a => {
+    const precoAjustado = a.precoM2 * (s.valorTotalEmpregado / 5611.76);
+    const sub = a.areaDia * precoAjustado;
+    m2Body.innerHTML += `
+      <tr>
+        <td>${a.tipo}</td>
+        <td class="num">${fmtNum(a.areaDia)}</td>
+        <td class="num">${fmtBRL(precoAjustado)}</td>
+        <td class="num">${fmtBRL(sub)}</td>
+      </tr>
+    `;
+  });
+  m2Body.innerHTML += `<tr style="font-weight:800; background:#eef4f0;"><td colspan="3">TOTAL MENSAL SERVIÇOS (ORIGEM m²)</td><td class="num">${fmtBRL(s.valorMensalMedido)}</td></tr>`;
+
+  // IMR Tables
+  document.getElementById('tbl-ind1').textContent = fmtNum(s.ind1);
+  document.getElementById('tbl-ind2').textContent = fmtNum(s.ind2);
+  document.getElementById('tbl-ind3').textContent = fmtNum(s.ind3);
+  document.getElementById('tbl-ind4').textContent = fmtNum(s.ind4);
+  document.getElementById('tbl-ind5').textContent = fmtNum(s.ind5);
+  document.getElementById('tbl-imr-total').textContent = fmtNum(s.pontuacaoTotalIMR);
+  document.getElementById('badge-ind5-pts').textContent = `${fmtNum(s.ind5)} / 25 pts`;
+  document.getElementById('imr-faixa-descricao').textContent = `${s.faixaIMRTexto} (Fator ${fmtNum(s.fatorIMR)})`;
+
+  // VT & Creche
+  document.getElementById('vt-dif-diario').value = fmtBRL(s.difVTDiario);
+  document.getElementById('vt-valor-descontar').value = fmtBRL(s.valorDescontarVT);
+  document.getElementById('creche-valor-descontar').value = fmtBRL(s.valorDescontarCreche);
+
+  // Nota Fiscal Steps
+  document.getElementById('nf-dias-lbl').textContent = s.diasFaturados;
+  document.getElementById('nf-step1').textContent = fmtBRL(s.valorMensalMedido);
+  document.getElementById('nf-step2').textContent = fmtBRL(s.valorProporcionalMes);
+  document.getElementById('nf-step3').textContent = `- ${fmtBRL(s.totalGlosaFaltas)}`;
+  document.getElementById('nf-step4').textContent = fmtBRL(s.valorMensalComVT);
+  document.getElementById('nf-step5').textContent = `- ${fmtBRL(s.valorDescontarVT)}`;
+  document.getElementById('nf-step6').textContent = `- ${fmtBRL(s.valorDescontarCreche)}`;
+  document.getElementById('nf-step7').textContent = fmtBRL(s.valorMensalSemIMR);
+  document.getElementById('nf-imr-pts').textContent = fmtNum(s.pontuacaoTotalIMR);
+  document.getElementById('nf-step8').textContent = `${fmtNum(s.fatorIMR * 100)}% (${fmtNum(s.fatorIMR)})`;
+  document.getElementById('nf-step9').textContent = fmtBRL(s.valorFinalNF);
+
+  renderPDFPreview();
+}
+
+// ============================================================================
+// 6. RENDERIZAÇÃO DAS TABELAS INTERATIVAS (JORNADA, MATERIAIS, QUALIDADE)
+// ============================================================================
+function populateEmployeeFilter() {
+  const sel = document.getElementById('filter-emp-select');
+  const names = [...new Set(state.scheduleRecords.map(r => r.nome))];
+  sel.innerHTML = `<option value="ALL">Todas as Colaboradoras (${names.length})</option>`;
+  names.forEach(n => {
+    sel.innerHTML += `<option value="${n}">${n}</option>`;
+  });
+}
+
+function renderJornadaTables() {
+  const container = document.getElementById('jornada-cards-container');
+  const filter = document.getElementById('filter-emp-select').value;
+  const s = state.summary;
+  if (!s.empMap) return;
+
+  container.innerHTML = '';
+  Object.values(s.empMap).forEach(emp => {
+    if (filter !== 'ALL' && emp.nome !== filter) return;
+    let rowsHtml = '';
+    emp.rows.forEach(r => {
+      rowsHtml += `
+        <tr>
+          <td><strong>${r.dia}</strong></td>
+          <td style="font-size:0.76rem;">${r.entradasRaw || '—'}</td>
+          <td style="font-size:0.76rem;">${r.saidasRaw || '—'}</td>
+          <td class="num">${r.minBrutos} min</td>
+          <td class="num">
+            <input type="number" min="0" max="${s.minDia}" value="${r.minTrab}" style="width:82px; text-align:right; padding:0.25rem 0.4rem;"
+              onchange="updateSingleRecordMinutes('${r.id}', this.value)">
+          </td>
+          <td class="num" style="color:${r.minAus > 0 ? 'var(--danger)' : 'inherit'}; font-weight:700;">${r.minAus}</td>
+          <td class="num" style="color:${r.glosaDia > 0 ? 'var(--danger)' : 'inherit'}; font-weight:700;">${fmtBRL(r.glosaDia)}</td>
+          <td style="font-size:0.75rem; color:var(--muted);">${r.obs || ''}</td>
+        </tr>
+      `;
+    });
+
+    container.innerHTML += `
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">👤 ${emp.nome}</div>
+          <div style="display:flex; gap:0.6rem; align-items:center;">
+            <span class="badge ${emp.glosa > 0 ? 'badge-err' : 'badge-ok'}">Total Glosa: ${fmtBRL(emp.glosa)}</span>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Entradas (Portaria)</th>
+                <th>Saídas (Portaria)</th>
+                <th class="num">Apurado Bruto</th>
+                <th class="num">Min. Trabalhados</th>
+                <th class="num">Min. Não Trab.</th>
+                <th class="num">Glosa Dia (R$)</th>
+                <th>Observação</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+            <tfoot>
+              <tr style="font-weight:700; background:#eef4f0;">
+                <td colspan="4">Total Glosa por Funcionário (${document.getElementById('cfg-edital-ref').value})</td>
+                <td class="num">${emp.minTrab}</td>
+                <td class="num">${emp.minAus}</td>
+                <td class="num" style="color:${emp.glosa > 0 ? 'var(--danger)' : 'inherit'};">${fmtBRL(emp.glosa)}</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    `;
+  });
+}
+
+function updateSingleRecordMinutes(id, newVal) {
+  const rec = state.scheduleRecords.find(r => r.id === id);
+  if (rec) {
+    rec.minConsiderados = Math.max(0, Number(newVal) || 0);
+    rec.obs = rec.minConsiderados === 0 ? "Ausência sem reposição (editado)" : "Ajustado manualmente";
+    recalculateAll();
+    renderJornadaTables();
+  }
+}
+
+function addManualDayRow() {
+  const dia = prompt("Informe a data (DD/MM/AAAA):", "01/12/2026");
+  if (!dia) return;
+  const names = Object.keys(state.summary.empMap || {});
+  names.forEach((nome, i) => {
+    state.scheduleRecords.push({
+      id: `manual_${Date.now()}_${i}`,
+      nome,
+      dia,
+      entradasRaw: "06:00:00",
+      saidasRaw: "15:00:00",
+      minBrutos: 480,
+      minConsiderados: 480,
+      obs: "Lançamento manual"
+    });
+  });
+  recalculateAll();
+  renderJornadaTables();
+}
+
+function renderMaterialsTable() {
+  const tbody = document.querySelector('#materials-table tbody');
+  const q = (document.getElementById('mat-search').value || '').toLowerCase();
+  tbody.innerHTML = '';
+
+  state.materials.forEach((m, idx) => {
+    if (q && !m.desc.toLowerCase().includes(q) && !String(m.item).includes(q)) return;
+    const totalAno = m.qtdAno * m.vu;
+    const totalMes = m.qtdMes * m.vu;
+    tbody.innerHTML += `
+      <tr>
+        <td class="center">${m.item}</td>
+        <td>${m.un}</td>
+        <td>${m.desc}</td>
+        <td class="num">${m.qtdAno}</td>
+        <td class="num">${fmtBRL(m.vu)}</td>
+        <td class="num">${fmtBRL(totalAno)}</td>
+        <td class="num">
+          <input type="number" step="0.01" min="0" value="${Number(m.qtdMes).toFixed(4).replace(/\.?0+$/, '') || 0}"
+            style="width:105px; text-align:right; padding:0.25rem 0.4rem;"
+            onchange="updateMaterialQty(${idx}, this.value)">
+        </td>
+        <td class="num" style="font-weight:${totalMes > 0 ? '700' : '400'};">${fmtBRL(totalMes)}</td>
+      </tr>
+    `;
+  });
+}
+
+function updateMaterialQty(idx, val) {
+  state.materials[idx].qtdMes = Math.max(0, Number(val) || 0);
+  recalculateAll();
+  renderMaterialsTable();
+}
+
+function setMaterialsPreset(mode) {
+  state.materials.forEach(m => {
+    if (mode === 'nov2026') {
+      if (m.item === 25) m.qtdMes = 1 / 12;
+      else if (m.item === 50) m.qtdMes = 3 / 12;
+      else m.qtdMes = 0;
+    } else if (mode === 'duodecimo') {
+      m.qtdMes = m.qtdAno / 12;
+    } else {
+      m.qtdMes = 0;
+    }
+  });
+  recalculateAll();
+  renderMaterialsTable();
+}
+
+function renderQualityTable() {
+  const tbody = document.getElementById('quality-questions-body');
+  tbody.innerHTML = '';
+  state.quality.forEach((q, idx) => {
+    tbody.innerHTML += `
+      <tr>
+        <td style="font-size:0.74rem; color:var(--muted);">${q.grupo}</td>
+        <td>${q.texto}</td>
+        <td class="center">
+          <select style="padding:0.22rem 0.4rem; font-weight:700;" onchange="updateQualityGrade(${idx}, this.value)">
+            <option value="O" ${q.nota === 'O' ? 'selected' : ''}>O (Ótimo)</option>
+            <option value="B" ${q.nota === 'B' ? 'selected' : ''}>B (Bom)</option>
+            <option value="R" ${q.nota === 'R' ? 'selected' : ''}>R (Regular)</option>
+            <option value="I" ${q.nota === 'I' ? 'selected' : ''}>I (Insatisfatório)</option>
+            <option value="N" ${q.nota === 'N' ? 'selected' : ''}>N (Não se aplica)</option>
+          </select>
+        </td>
+      </tr>
+    `;
+  });
+}
+
+function updateQualityGrade(idx, val) {
+  state.quality[idx].nota = val;
+  recalculateAll();
+}
+
+// ============================================================================
+// 7. GERAÇÃO DE PDF FIEL AOS MODELOS OFICIAIS (IMR + JORNADA + CONFERÊNCIA NF)
+// ============================================================================
+function renderPDFPreview() {
+  const area = document.getElementById('pdf-printable-area');
+  const type = document.getElementById('pdf-doc-type').value;
+  const s = state.summary;
+  if (!s.empMap) return;
+
+  const orgao = document.getElementById('cfg-orgao').value;
+  const empresa = document.getElementById('cfg-empresa').value;
+  const cnpj = document.getElementById('cfg-cnpj').value;
+  const contrato = document.getElementById('cfg-contrato').value;
+  const gestor = document.getElementById('cfg-gestor').value;
+  const mes = document.getElementById('cfg-mes').value;
+  const editalRef = document.getElementById('cfg-edital-ref').value;
+  const vtObs = document.getElementById('vt-obs').value;
+  const comentarioIMR = document.getElementById('imr-comentario').value || "Sem ocorrências impeditivas no período avaliado.";
+
+  let html = '';
+
+  // PÁGINA 1: DEMONSTRATIVO DE CONFERÊNCIA PARA EMISSÃO DE NOTA FISCAL
+  if (type === 'completo' || type === 'nf') {
+    html += `
+      <div class="pdf-page">
+        <div class="pdf-header-bar">
+          <div>
+            <h2>DEMONSTRATIVO DE MEDIÇÃO E CONFERÊNCIA PARA NOTA FISCAL</h2>
+            <div style="font-size:8.5pt; color:#333;">${orgao} • ${contrato}</div>
+          </div>
+          <div class="pdf-meta">
+            <strong>Competência:</strong> ${mes}<br>
+            <strong>Emissão:</strong> ${new Date().toLocaleDateString('pt-BR')}
+          </div>
+        </div>
+
+        <table class="pdf-table">
+          <tr>
+            <th style="width:22%;">Contratada:</th><td>${empresa}</td>
+            <th style="width:15%;">CNPJ:</th><td>${cnpj}</td>
+          </tr>
+          <tr>
+            <th>Fiscalização / Gestão:</th><td colspan="3">${gestor}</td>
+          </tr>
+        </table>
+
+        <div class="pdf-section-title">1. MEMÓRIA DE CÁLCULO INTEGRADA (ANEXO IX ➔ JORNADA ➔ VT/CRECHE ➔ IMR)</div>
+        <table class="pdf-table">
+          <thead>
+            <tr>
+              <th>Etapa</th>
+              <th>Descrição / Critério Contratual</th>
+              <th class="num" style="width:18%;">Valor (R$)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>01</td><td>Valor Mensal Medido (Serviços m² + Materiais Entregues: ${fmtBRL(s.totalMatMes)})</td><td class="num">${fmtBRL(s.valorMensalMedido)}</td></tr>
+            <tr><td>02</td><td>Valor Proporcional ao Período (${s.diasFaturados} dias de 30)</td><td class="num">${fmtBRL(s.valorProporcionalMes)}</td></tr>
+            <tr><td>03</td><td>(-) Glosa por Faltas sem Reposição (${s.totalMinAusentes} min — ${editalRef})</td><td class="num">- ${fmtBRL(s.totalGlosaFaltas)}</td></tr>
+            <tr style="background:#f2f5f3; font-weight:700;"><td>04</td><td>Valor Mensal com VT (Após dedução de glosas de posto)</td><td class="num">${fmtBRL(s.valorMensalComVT)}</td></tr>
+            <tr><td>05</td><td>(-) Desconto de Vale Transporte (${s.diasVTDescontar} dias não pagos × ${fmtBRL(s.difVTDiario)}/dia)</td><td class="num">- ${fmtBRL(s.valorDescontarVT)}</td></tr>
+            <tr><td>06</td><td>(-) Desconto de Reembolso Creche (Diferença mensal não comprovada)</td><td class="num">- ${fmtBRL(s.valorDescontarCreche)}</td></tr>
+            <tr style="background:#e6ece8; font-weight:700;"><td>07</td><td>VALOR MENSAL DE REFERÊNCIA (SEM IMR)</td><td class="num">${fmtBRL(s.valorMensalSemIMR)}</td></tr>
+            <tr><td>08</td><td>Fator de Ajuste de Nível de Serviço — IMR (${fmtNum(s.pontuacaoTotalIMR)} pontos)</td><td class="num">${fmtNum(s.fatorIMR * 100)}% (${fmtNum(s.fatorIMR)})</td></tr>
+            <tr style="background:#d4edda; font-weight:800; font-size:9.5pt;">
+              <td>09</td><td>VALOR LÍQUIDO AUTORIZADO PARA EMISSÃO DE NOTA FISCAL</td><td class="num">${fmtBRL(s.valorFinalNF)}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="pdf-section-title">2. RESUMO DAS GLOSAS POR POSTO DE TRABALHO (CÁLCULO DE JORNADA)</div>
+        <table class="pdf-table">
+          <thead>
+            <tr>
+              <th>Funcionária</th>
+              <th class="center">Dias Apurados</th>
+              <th class="num">Min. Previstos</th>
+              <th class="num">Min. Trabalhados</th>
+              <th class="num">Min. Não Trab.</th>
+              <th class="num">Glosa (R$)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${Object.values(s.empMap).map(e => `
+              <tr>
+                <td>${e.nome}</td>
+                <td class="center">${e.dias}</td>
+                <td class="num">${e.minPrev}</td>
+                <td class="num">${e.minTrab}</td>
+                <td class="num">${e.minAus}</td>
+                <td class="num">${fmtBRL(e.glosa)}</td>
+              </tr>
+            `).join('')}
+            <tr style="font-weight:700; background:#e6ece8;">
+              <td colspan="4">TOTAL DE GLOSAS NO MÊS</td>
+              <td class="num">${s.totalMinAusentes}</td>
+              <td class="num">${fmtBRL(s.totalGlosaFaltas)}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="pdf-box-note">
+          <strong>Nota para Emissão da Nota Fiscal pela Contratada:</strong> O faturamento mensal deverá ser emitido no valor líquido exato de <strong>${fmtBRL(s.valorFinalNF)}</strong>, referente aos serviços prestados em <strong>${mes}</strong>, conforme medição aprovada pela equipe de fiscalização do contrato.
+        </div>
+
+        <div style="margin-top:26px; display:flex; justify-content:space-between; gap:20px; font-size:8pt; text-align:center;">
+          <div style="flex:1; border-top:1px solid #333; padding-top:4px;"><strong>Fiscalização Técnica / Administrativa</strong><br>${gestor}</div>
+          <div style="flex:1; border-top:1px solid #333; padding-top:4px;"><strong>Preposto / Representante Contratada</strong><br>${empresa}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  // PÁGINAS DO INSTRUMENTO DE MEDIÇÃO DE RESULTADO (IMR) — MODELO OFICIAL
+  if (type === 'completo' || type === 'imr') {
+    html += `
+      <div class="pdf-page">
+        <div class="pdf-header-bar">
+          <div>
+            <h2>PLANILHA DE AVALIAÇÃO DA QUALIDADE DOS SERVIÇOS DE LIMPEZA</h2>
+            <div style="font-size:8.5pt;">Órgão/Unidade: ${orgao} • Nº do Contrato: ${contrato}</div>
+          </div>
+          <div class="pdf-meta"><strong>Mês de Referência:</strong><br>${mes}</div>
+        </div>
+
+        <table class="pdf-table">
+          <tr><th>Gestor/Responsável:</th><td>${gestor}</td><th>Contratada:</th><td>${empresa}</td></tr>
+          <tr><td colspan="4" style="font-size:7.8pt; background:#f5f7f6;"><strong>Legenda:</strong> O = Ótimo &nbsp;|&nbsp; B = Bom &nbsp;|&nbsp; R = Regular &nbsp;|&nbsp; I = Insatisfatório &nbsp;|&nbsp; N = Não se aplica / Não sei responder</td></tr>
+        </table>
+
+        <table class="pdf-table">
+          <thead>
+            <tr><th style="width:22%;">Descrição</th><th>Serviços / Procedimentos / Especificações</th><th class="center" style="width:12%;">Grau</th></tr>
+          </thead>
+          <tbody>
+            ${state.quality.map(q => `<tr><td>${q.grupo}</td><td>${q.texto}</td><td class="center"><strong>${q.nota}</strong></td></tr>`).join('')}
+          </tbody>
+        </table>
+
+        <div class="pdf-box-note"><strong>Comentário / Observação:</strong> ${comentarioIMR}</div>
+
+        <table class="pdf-table" style="margin-top:8px;">
+          <tr>
+            <th colspan="2">A – Nº de quesitos pontuados por grau de Satisfação:</th>
+            <th class="center">O</th><th class="center">B</th><th class="center">R</th><th class="center">I</th>
+          </tr>
+          <tr>
+            <td colspan="2">Contagem (excluídos N = ${s.countN})</td>
+            <td class="center">${s.countO}</td><td class="center">${s.countB}</td><td class="center">${s.countR}</td><td class="center">${s.countI}</td>
+          </tr>
+          <tr>
+            <td colspan="5"><strong>B – Total de Quesitos Avaliados (Excluídos Não se aplica)</strong></td>
+            <td class="center"><strong>${s.totalAvaliados}</strong></td>
+          </tr>
+          <tr>
+            <td colspan="2"><strong>C – Índice de Avaliação por quesito (A / B)</strong></td>
+            <td class="center">${fmtNum(s.idxO)}</td><td class="center">${fmtNum(s.idxB)}</td><td class="center">${fmtNum(s.idxR)}</td><td class="center">${fmtNum(s.idxI)}</td>
+          </tr>
+          <tr style="background:#d9e8f5;">
+            <td colspan="5"><strong>D – Pontuação Total [(O + B) × 25]</strong></td>
+            <td class="center"><strong>${fmtNum(s.ind5)}</strong></td>
+          </tr>
+        </table>
+      </div>
+
+      <div class="pdf-page">
+        <div class="pdf-header-bar">
+          <div>
+            <h2>AVALIAÇÃO DE NÍVEL DE SERVIÇO & APURAÇÃO DE DESCONTO VT / CRECHE</h2>
+            <div style="font-size:8.5pt;">${orgao} • ${empresa}</div>
+          </div>
+          <div class="pdf-meta"><strong>Competência:</strong><br>${mes}</div>
+        </div>
+
+        <div class="pdf-section-title">QUADRO DE PONTUAÇÃO DOS INDICADORES DO IMR</div>
+        <table class="pdf-table">
+          <thead>
+            <tr><th>Indicador</th><th>Critério</th><th class="center">Máx.</th><th class="num">Avaliação</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>1 – Uso dos EPI’s e Uniformes</td><td>Sem ocorrências = 10 pts (dedução de 2 pts por ocorrência)</td><td class="center">10</td><td class="num">${fmtNum(s.ind1)}</td></tr>
+            <tr><td>2 – Tempo de resposta às solicitações</td><td>Sem ocorrências = 20 pts (dedução de 5 pts por ocorrência/dia)</td><td class="center">20</td><td class="num">${fmtNum(s.ind2)}</td></tr>
+            <tr><td>3 – Atraso no pagamento de salários/benefícios</td><td>Sem ocorrências = 25 pts; 1 ou mais = 0 pts</td><td class="center">25</td><td class="num">${fmtNum(s.ind3)}</td></tr>
+            <tr><td>4 – Falta de materiais previstos em Contrato</td><td>Sem ocorrências = 20 pts; 1 ou mais = 0 pts</td><td class="center">20</td><td class="num">${fmtNum(s.ind4)}</td></tr>
+            <tr><td>5 – Qualidade dos serviços prestados</td><td>Média das pesquisas de satisfação (Planilha de Avaliação)</td><td class="center">25</td><td class="num">${fmtNum(s.ind5)}</td></tr>
+            <tr style="font-weight:800; background:#e6ece8;"><td colspan="2">Pontuação Total</td><td class="center">100</td><td class="num">${fmtNum(s.pontuacaoTotalIMR)}</td></tr>
+          </tbody>
+        </table>
+
+        <table class="pdf-table">
+          <thead>
+            <tr><th>Valor Mensal de Referência</th><th class="center">Fator de Ajuste de Nível de Serviço</th><th class="num">Valor Mensal Devido</th></tr>
+          </thead>
+          <tbody>
+            <tr style="background:#fff9c4; font-weight:800;">
+              <td>${fmtBRL(s.valorMensalSemIMR)}</td>
+              <td class="center">${fmtNum(s.fatorIMR)}</td>
+              <td class="num">${fmtBRL(s.valorFinalNF)}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="pdf-section-title">APURAÇÃO DO DESCONTO DO VALE TRANSPORTE E REEMBOLSO CRECHE</div>
+        <table class="pdf-table">
+          <thead><tr><th>Descrição</th><th class="num">Valor</th></tr></thead>
+          <tbody>
+            <tr><td>Valor Mensal com VT</td><td class="num">${fmtBRL(s.valorMensalComVT)}</td></tr>
+            <tr><td>Valor Mensal sem VT</td><td class="num">${fmtBRL(s.valorMensalSemVT)}</td></tr>
+            <tr><td>Diferença VT Mensal</td><td class="num">${fmtBRL(s.difVTMensal)}</td></tr>
+            <tr><td>Diferença VT Diário por Funcionário</td><td class="num">${fmtBRL(s.difVTDiario)}</td></tr>
+            <tr><td>Quantidade de dias que o VT não foi pago (descontar)</td><td class="num">${s.diasVTDescontar}</td></tr>
+            <tr><td>Valor a Descontar VT</td><td class="num">${fmtBRL(s.valorDescontarVT)}</td></tr>
+            <tr><td>Diferença Reembolso Creche Mensal</td><td class="num">${fmtBRL(s.difCrecheMensal)}</td></tr>
+            <tr><td>Valor Pago Reembolso Creche</td><td class="num">${fmtBRL(s.pagoCreche)}</td></tr>
+            <tr><td>Valor a Descontar Reembolso Creche</td><td class="num">${fmtBRL(s.valorDescontarCreche)}</td></tr>
+            <tr style="background:#d4edda; font-weight:700;"><td>Valor Mensal (sem IMR)</td><td class="num">${fmtBRL(s.valorMensalSemIMR)}</td></tr>
+            <tr><td>IMR</td><td class="num">${fmtNum(s.fatorIMR * 100)}%</td></tr>
+            <tr style="background:#fff9c4; font-weight:800;"><td>Valor Mensal a Faturar (aplicado o IMR)</td><td class="num">${fmtBRL(s.valorFinalNF)}</td></tr>
+          </tbody>
+        </table>
+
+        <div class="pdf-box-note">
+          O valor mensal medido dos serviços e materiais entregues ficou em <strong>${fmtBRL(s.valorMensalMedido)}</strong>. O valor proporcional a ${mes} (${s.diasFaturados} dias) ficou em <strong>${fmtBRL(s.valorProporcionalMes)}</strong>. Após a dedução das faltas não repostas no valor de <strong>${fmtBRL(s.totalGlosaFaltas)}</strong>, o valor mensal com VT ficou em <strong>${fmtBRL(s.valorMensalComVT)}</strong>. ${vtObs}
+        </div>
+      </div>
+    `;
+  }
+
+  // PÁGINAS DE CÁLCULO MENSAL DE JORNADA POR FUNCIONÁRIA (MODELO OFICIAL)
+  if (type === 'completo' || type === 'jornada') {
+    Object.values(s.empMap).forEach(emp => {
+      html += `
+        <div class="pdf-page">
+          <div class="pdf-header-bar">
+            <div>
+              <h2>GLOSA POR DIA DE POSTO AUSENTE SEM SUBSTITUIÇÃO/REPOSIÇÃO</h2>
+              <div style="font-size:8.5pt;">${orgao} • ${empresa}</div>
+            </div>
+            <div class="pdf-meta"><strong>Cálculo Mensal de Jornada</strong><br>${mes}</div>
+          </div>
+
+          <table class="pdf-table">
+            <thead>
+              <tr>
+                <th>Mês de Referência</th>
+                <th class="center">Nº Médio de Dias Úteis</th>
+                <th class="num">Valor Posto de Trabalho</th>
+                <th class="center">Minutos por Dia de Trabalho</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>${mes}</td>
+                <td class="center">${s.diasUteis}</td>
+                <td class="num">${fmtBRL(s.valorPosto)}</td>
+                <td class="center">${s.minDia}</td>
+              </tr>
+              <tr>
+                <th>Funcionário</th>
+                <td colspan="3" style="background:#ffe082; font-weight:700;">${emp.nome}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <table class="pdf-table">
+            <thead>
+              <tr>
+                <th>Faltas / Data</th>
+                <th class="num">Minutos Trabalhados</th>
+                <th class="num">Minutos Não Trabalhados</th>
+                <th class="num">Glosa Minutos por Dia</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${emp.rows.map(r => `
+                <tr>
+                  <td>${r.dia}</td>
+                  <td class="num">${r.minTrab}</td>
+                  <td class="num">${r.minAus}</td>
+                  <td class="num">${fmtBRL(r.glosaDia)}</td>
+                </tr>
+              `).join('')}
+              <tr style="background:#e6ece8; font-weight:800;">
+                <td colspan="3">Total Glosa por Funcionário</td>
+                <td class="num">${fmtBRL(emp.glosa)}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="pdf-box-note">
+            Desconto calculado conforme <strong>${editalRef}</strong>.
+          </div>
+        </div>
+      `;
+    });
+  }
+
+  area.innerHTML = html;
+}
+
+function downloadGeneratedPDF() {
+  const element = document.getElementById('pdf-printable-area');
+  const mes = (document.getElementById('cfg-mes').value || 'Competencia').replace(/[^\w-]+/g, '_');
+  const type = document.getElementById('pdf-doc-type').value;
+  const opt = {
+    margin: 0,
+    filename: `SGF_IMR_IFC_${type}_${mes}.pdf`,
+    image: { type: 'jpeg', quality: 0.98 },
+    html2canvas: { scale: 2, useCORS: true },
+    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+  };
+  html2pdf().set(opt).from(element).save();
+}
+
+// ============================================================================
+// 8. NAVEGAÇÃO HASH (ESTILO GITHUB PAGES) & BACKUP
+// ============================================================================
+function navigateTo(tabId) {
+  window.location.hash = tabId;
+  activateTab(tabId);
+}
+
+function activateTab(tabId) {
+  const cleanId = (tabId || 'visao-geral').replace('#', '');
+  const targetPanel = document.getElementById(`tab-${cleanId}`);
+  if (!targetPanel) return;
+
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('#main-nav a').forEach(a => a.classList.remove('active'));
+
+  targetPanel.classList.add('active');
+  const activeLink = document.querySelector(`#main-nav a[data-tab="${cleanId}"]`);
+  if (activeLink) activeLink.classList.add('active');
+}
+
+window.addEventListener('hashchange', () => activateTab(window.location.hash));
+
+function exportAllJSON() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `backup_fiscalizacao_imr_${Date.now()}.json`;
+  a.click();
+}
+
+function resetToNov2026Defaults() {
+  document.getElementById('cfg-mes').value = "Novembro/2026";
+  document.getElementById('cfg-dias-faturados').value = 8;
+  document.getElementById('cfg-dias-uteis').value = 22;
+  document.getElementById('cfg-min-dia').value = 480;
+  document.getElementById('cfg-valor-posto').value = 2049.30;
+  document.getElementById('cfg-qtd-postos').value = 6;
+  document.getElementById('vt-dif-mensal').value = 220.04;
+  document.getElementById('vt-dias-descontar').value = 36;
+  document.getElementById('creche-dif-mensal').value = 173.33;
+  document.getElementById('creche-valor-pago').value = 0.00;
+  document.getElementById('imr-ind1').value = 10;
+  document.getElementById('imr-ind2').value = 20;
+  document.getElementById('imr-ind3').value = 25;
+  document.getElementById('imr-ind4').value = 20;
+
+  state.materials = JSON.parse(JSON.stringify(INITIAL_MATERIALS));
+  state.quality = JSON.parse(JSON.stringify(QUALITY_QUESTIONS));
+  parseCSVContent(SAMPLE_CSV_TEXT);
+  renderMaterialsTable();
+  renderQualityTable();
+  recalculateAll();
+}
+
+// Drag & Drop CSV
+const dz = document.getElementById('csv-dropzone');
+dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('dragover'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+dz.addEventListener('drop', (e) => {
+  e.preventDefault();
+  dz.classList.remove('dragover');
+  if (e.dataTransfer.files.length) {
+    handleScheduleFileUpload({ target: { files: e.dataTransfer.files } });
+  }
+});
+
+// Inicialização
+window.addEventListener('DOMContentLoaded', () => {
+  resetToNov2026Defaults();
+  if (window.location.hash) activateTab(window.location.hash);
+});
+</script>
+</body>
+</html>
