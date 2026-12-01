@@ -381,6 +381,7 @@
     <a href="#imr-avaliacao" data-tab="imr-avaliacao">4. Avaliação IMR (5 Indicadores)</a>
     <a href="#vt-nf" data-tab="vt-nf">5. Apuração VT / Creche & NF</a>
     <a href="#relatorios" data-tab="relatorios">6. Exportar PDFs (Modelo Oficial)</a>
+    <a href="#funcionarias" data-tab="funcionarias">7. Funcionárias</a>
   </nav>
 </header>
 
@@ -936,6 +937,36 @@
       </div>
     </div>
   </section>
+
+  <section id="tab-funcionarias" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">👥 Cadastro de funcionárias</div>
+          <div style="font-size:0.78rem; color:var(--muted);">A lista é compartilhada entre competências. Funcionárias arquivadas não entram em novos preenchimentos manuais.</div>
+        </div>
+      </div>
+      <form class="form-grid" onsubmit="event.preventDefault(); addEmployee();">
+        <div class="field">
+          <label for="employee-name-input">Nome completo</label>
+          <input type="text" id="employee-name-input" maxlength="120" autocomplete="off" placeholder="Digite o nome da funcionária">
+        </div>
+        <div class="field" style="align-self:end;">
+          <button class="btn btn-primary" type="submit">＋ Adicionar funcionária</button>
+        </div>
+      </form>
+      <p id="employee-management-status" role="status" style="font-size:0.8rem; color:var(--muted); margin:0.7rem 0;"></p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Funcionária</th><th>Situação</th><th>Ação</th></tr>
+          </thead>
+          <tbody id="employee-list-body"></tbody>
+        </table>
+      </div>
+      <p style="font-size:0.78rem; color:var(--muted); margin-top:0.75rem;">Arquivar preserva os registros de jornada e relatórios anteriores. Uma funcionária arquivada pode ser reativada a qualquer momento.</p>
+    </div>
+  </section>
 </main>
 
 <script>
@@ -996,19 +1027,30 @@ const INITIAL_MATERIALS = [
   { item: 51, un: "Unidade", desc: "Vassourinha de nylon para vaso sanitário.", qtdAno: 12, vu: 5.175, qtdMes: 0 }
 ];
 
+const BASE_COST_PER_EMPLOYEE = 7328.21;
 const M2_AREAS = [
-  { tipo: "Pisos acarpetados", areaDia: 0, precoM2: 4.67646666666666 },
-  { tipo: "Pisos frios", areaDia: 1927.20, precoM2: 4.67646666666666 },
-  { tipo: "Laboratórios", areaDia: 618.22, precoM2: 12.4705777777778 },
-  { tipo: "Almoxarifados/ galpões", areaDia: 58.56, precoM2: 2.244704 },
-  { tipo: "Oficinas", areaDia: 3.43045454545455, precoM2: 3.11764444444445 },
-  { tipo: "Áreas com espaços livres – saguão, hall e salão", areaDia: 110.577272727273, precoM2: 3.74117333333334 },
-  { tipo: "Banheiros", areaDia: 680.70, precoM2: 18.7058666666666 },
-  { tipo: "Pisos Pavimentados adjacentes/contíguos", areaDia: 224.80, precoM2: 3.11764444444445 },
-  { tipo: "Varrição de Passeios e Arruamentos", areaDia: 0.163636363636364, precoM2: 0.623528888888888 },
-  { tipo: "Face externa com risco (esquadrias)", areaDia: 9.14136363636364, precoM2: 3.47029137529138 },
-  { tipo: "Face externa sem risco (esquadrias)", areaDia: 1.90405303030303, precoM2: 1.37695006747638 }
+  { tipo: "Pisos acarpetados", areaDia: 0, precoM2: 6.10684166666667 },
+  { tipo: "Pisos frios", areaDia: 1927.20, precoM2: 6.10684166666667 },
+  { tipo: "Laboratórios", areaDia: 618.22, precoM2: 16.2849111111111 },
+  { tipo: "Almoxarifados/ galpões", areaDia: 58.56, precoM2: 2.931284 },
+  { tipo: "Oficinas", areaDia: 3.43045454545455, precoM2: 4.07122777777778 },
+  { tipo: "Áreas com espaços livres – saguão, hall e salão", areaDia: 110.577272727273, precoM2: 4.88547333333333 },
+  { tipo: "Banheiros", areaDia: 680.70, precoM2: 24.4273666666667 },
+  { tipo: "Pisos pavimentados adjacentes/contíguos", areaDia: 224.80, precoM2: 4.07122777777778 },
+  { tipo: "Varrição de passeios e arruamentos", areaDia: 0.163636363636364, precoM2: 0.814245555555556 },
+  { tipo: "Pátios e áreas verdes — alta frequência", areaDia: 0, precoM2: 2.71415185185185 },
+  { tipo: "Pátios e áreas verdes — média frequência", areaDia: 0, precoM2: 2.71415185185185 },
+  { tipo: "Pátios e áreas verdes — baixa frequência", areaDia: 0, precoM2: 2.71415185185185 },
+  { tipo: "Coleta diária de detritos em pátios e áreas verdes", areaDia: 0, precoM2: 0.0732821 },
+  { tipo: "Áreas hospitalares e assemelhadas", areaDia: 0, precoM2: 16.2849111111111 },
+  { tipo: "Face externa com risco", areaDia: 9.14136363636364, precoM2: 4.47055944055944 },
+  { tipo: "Face externa sem risco", areaDia: 1.90405303030303, precoM2: 1.79811311495522 },
+  { tipo: "Face interna", areaDia: 0, precoM2: 1.79811311495522 },
+  { tipo: "Fachadas envidraçadas", areaDia: 0, precoM2: 0.0118625518000518 }
 ];
+const CONTRACT_M2_BASE_VALUE = 40149.99;
+const M2_PRICE_CALIBRATION_FACTOR = CONTRACT_M2_BASE_VALUE
+  / M2_AREAS.reduce((total, area) => total + area.areaDia * area.precoM2, 0);
 
 const QUALITY_QUESTIONS = [
   { grupo: "Execução dos Serviços", texto: "Avaliação direta dos banheiros em geral", nota: "B" },
@@ -1083,9 +1125,19 @@ let state = {
 };
 const COMPETENCE_STORAGE_KEY = 'sgf-imr-ifc-competences-v1';
 const ANEXO_IX_STORAGE_KEY = 'sgf-imr-ifc-anexo-ix-v1';
+const EMPLOYEE_STORAGE_KEY = 'sgf-imr-ifc-employees-v1';
+const DEFAULT_EMPLOYEE_NAMES = [
+  "Luciana Helena Schwalbe",
+  "Marineida Larsen Sadowsky",
+  "Zenaide Maia",
+  "Aline Fernanda Segolin",
+  "Keisi Cassiane de Oliveira Torres",
+  "Andreia Batista"
+];
 let competenceArchive = {};
 let anexoIXSheets = [];
 let anexoIXSourceName = '';
+let employeeRegistry = DEFAULT_EMPLOYEE_NAMES.map(name => ({ name, active: true }));
 let activeCompetenceKey = '';
 let restoringCompetence = false;
 let storageNoticeShown = false;
@@ -1099,6 +1151,11 @@ const fmtNum = (v, d = 2) => (isNaN(v) ? 0 : v).toLocaleString('pt-BR', { minimu
 
 function normalizeName(rawName) {
   if (!rawName) return "";
+  const formattedName = formatEmployeeName(rawName);
+  const registeredEmployee = employeeRegistry.find(employee =>
+    employee.name.toLocaleLowerCase('pt-BR') === formattedName.toLocaleLowerCase('pt-BR')
+  );
+  if (registeredEmployee) return registeredEmployee.name;
   const up = rawName.trim().toUpperCase();
   if (up.includes("LUCIANA")) return "Luciana Helena Schwalbe";
   if (up.includes("MARINEIDA")) return "Marineida Larsen Sadowsky";
@@ -1106,7 +1163,16 @@ function normalizeName(rawName) {
   if (up.includes("ALINE")) return "Aline Fernanda Segolin";
   if (up.includes("KEISI")) return "Keisi Cassiane de Oliveira Torres";
   if (up.includes("ANDREIA")) return "Andreia Batista";
-  return rawName.trim().toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+  return formattedName;
+}
+
+function formatEmployeeName(rawName) {
+  return rawName.trim()
+    .replace(/\s+/g, ' ')
+    .toLocaleLowerCase('pt-BR')
+    .replace(/(^|[\s'.’\-])(\p{L})/gu, (_, separator, letter) =>
+      `${separator}${letter.toLocaleUpperCase('pt-BR')}`
+    );
 }
 
 function parseTimeToSeconds(tStr) {
@@ -1273,7 +1339,7 @@ function recalculateAll() {
   const mod3 = 140.01937125;
   const mod4 = 272.02911132375;
   const mod5_unif = 82.8625;
-  const mod5_equip = 6.50;
+  const mod5_equip = 16.21;
   const mod5_ute = 0.00;
   const mod5_epi = 31.5983333333333;
   const mod5 = mod5_unif + matPorFunc + mod5_equip + mod5_ute + mod5_epi;
@@ -1285,23 +1351,12 @@ function recalculateAll() {
   const valorTotalEmpregado = Math.round(((subtotalABCDE + custosIndiretos + lucro) / (1 - taxaTributos)) * 100) / 100;
   const mod6 = valorTotalEmpregado - subtotalABCDE;
 
-  // Valor mensal medido por m² (proporcional à variação do custo por empregado vs R$ 5.611,76 base)
-  const baseHomemMesEdital = 5611.76;
-  const baseMensalM2Edital = 30746.2576260187;
-  const valorMensalMedido = baseMensalM2Edital * (valorTotalEmpregado / baseHomemMesEdital);
+  const valorMensalMedido = CONTRACT_M2_BASE_VALUE * (valorTotalEmpregado / BASE_COST_PER_EMPLOYEE);
   const valorProporcionalMes = valorMensalMedido * (diasFaturados / 30);
 
   // --- B. JORNADA & GLOSA POR FALTAS SEM REPOSIÇÃO ---
   const empMap = {};
-  const defaultEmployees = [
-    "Luciana Helena Schwalbe",
-    "Marineida Larsen Sadowsky",
-    "Zenaide Maia",
-    "Aline Fernanda Segolin",
-    "Keisi Cassiane de Oliveira Torres",
-    "Andreia Batista"
-  ];
-  defaultEmployees.forEach(n => {
+  getActiveEmployeeNames().forEach(n => {
     empMap[n] = { nome: n, dias: 0, minPrev: 0, minTrab: 0, minAus: 0, glosa: 0, rows: [] };
   });
 
@@ -1352,7 +1407,7 @@ function recalculateAll() {
 
   const difCrecheMensal = Number(document.getElementById('creche-dif-mensal').value) || 0;
   const pagoCreche = Number(document.getElementById('creche-valor-pago').value) || 0;
-  const valorDescontarCreche = Math.max(0, difCrecheMensal - pagoCreche);
+  const valorDescontarCreche = difCrecheMensal - pagoCreche;
 
   const valorMensalSemIMR = valorMensalComVT - valorDescontarVT - valorDescontarCreche;
 
@@ -1488,7 +1543,8 @@ function updateAllUI() {
   const m2Body = document.getElementById('m2-summary-body');
   m2Body.innerHTML = '';
   M2_AREAS.forEach(a => {
-    const precoAjustado = a.precoM2 * (s.valorTotalEmpregado / 5611.76);
+    const precoAjustado = a.precoM2 * M2_PRICE_CALIBRATION_FACTOR
+      * (s.valorTotalEmpregado / BASE_COST_PER_EMPLOYEE);
     const sub = a.areaDia * precoAjustado;
     m2Body.innerHTML += `
       <tr>
@@ -1537,11 +1593,135 @@ function updateAllUI() {
 // ============================================================================
 function populateEmployeeFilter() {
   const sel = document.getElementById('filter-emp-select');
-  const names = [...new Set(state.scheduleRecords.map(r => r.nome))];
-  sel.innerHTML = `<option value="ALL">Todas as Colaboradoras (${names.length})</option>`;
-  names.forEach(n => {
-    sel.innerHTML += `<option value="${n}">${n}</option>`;
+  const selectedName = sel.value;
+  const names = [...new Set([
+    ...getActiveEmployeeNames(),
+    ...state.scheduleRecords.map(record => record.nome)
+  ])];
+  sel.replaceChildren();
+  const allOption = document.createElement('option');
+  allOption.value = 'ALL';
+  allOption.textContent = `Todas as Colaboradoras (${names.length})`;
+  sel.appendChild(allOption);
+  names.forEach(name => {
+    const option = document.createElement('option');
+    option.value = name;
+    option.textContent = name;
+    sel.appendChild(option);
   });
+  sel.value = names.includes(selectedName) ? selectedName : 'ALL';
+}
+
+function getActiveEmployeeNames() {
+  return employeeRegistry.filter(employee => employee.active).map(employee => employee.name);
+}
+
+function isValidEmployeeName(name) {
+  return /^[\p{L}][\p{L}\p{M}'’.-]*(?:\s+[\p{L}][\p{L}\p{M}'’.-]*)*$/u.test(name);
+}
+
+function addEmployee() {
+  const input = document.getElementById('employee-name-input');
+  const name = formatEmployeeName(input.value);
+  if (!name || !isValidEmployeeName(name)) {
+    alert('Informe um nome válido, usando letras, espaços, hífen ou apóstrofo.');
+    input.focus();
+    return;
+  }
+  const existing = employeeRegistry.find(employee =>
+    employee.name.toLocaleLowerCase('pt-BR') === name.toLocaleLowerCase('pt-BR')
+  );
+  const updatedRegistry = existing
+    ? employeeRegistry.map(employee => employee.name === existing.name ? { ...employee, active: true } : employee)
+    : [...employeeRegistry, { name, active: true }];
+  if (!saveEmployeeRegistry(updatedRegistry)) return;
+  input.value = '';
+  renderEmployeeRegistry();
+  populateEmployeeFilter();
+  recalculateAll();
+  renderJornadaTables();
+}
+
+function setEmployeeActive(name, active) {
+  const employee = employeeRegistry.find(item => item.name === name);
+  if (!employee || employee.active === active) return;
+  if (!active && !confirm(`Arquivar ${employee.name}? Os registros e relatórios anteriores serão mantidos.`)) return;
+  const updatedRegistry = employeeRegistry.map(item =>
+    item.name === name ? { ...item, active } : item
+  );
+  if (!saveEmployeeRegistry(updatedRegistry)) return;
+  renderEmployeeRegistry();
+  populateEmployeeFilter();
+  recalculateAll();
+  renderJornadaTables();
+}
+
+function saveEmployeeRegistry(updatedRegistry) {
+  try {
+    localStorage.setItem(EMPLOYEE_STORAGE_KEY, JSON.stringify(updatedRegistry));
+  } catch (error) {
+    console.error('Não foi possível salvar o cadastro de funcionárias:', error);
+    alert('Não foi possível salvar o cadastro neste navegador. Exporte o Backup JSON e verifique o espaço disponível.');
+    return false;
+  }
+  employeeRegistry = updatedRegistry;
+  return true;
+}
+
+function renderEmployeeRegistry() {
+  const tbody = document.getElementById('employee-list-body');
+  if (!tbody) return;
+  tbody.replaceChildren();
+  const employees = [...employeeRegistry].sort((a, b) =>
+    Number(b.active) - Number(a.active) || a.name.localeCompare(b.name, 'pt-BR')
+  );
+  employees.forEach(employee => {
+    const row = document.createElement('tr');
+    const nameCell = document.createElement('td');
+    nameCell.textContent = employee.name;
+    const statusCell = document.createElement('td');
+    const status = document.createElement('span');
+    status.className = `badge ${employee.active ? 'badge-ok' : 'badge-warn'}`;
+    status.textContent = employee.active ? 'Ativa' : 'Arquivada';
+    statusCell.appendChild(status);
+    const actionCell = document.createElement('td');
+    const action = document.createElement('button');
+    action.type = 'button';
+    action.className = `btn btn-sm ${employee.active ? 'btn-outline' : 'btn-primary'}`;
+    action.textContent = employee.active ? 'Arquivar' : 'Reativar';
+    action.addEventListener('click', () => setEmployeeActive(employee.name, !employee.active));
+    actionCell.appendChild(action);
+    row.append(nameCell, statusCell, actionCell);
+    tbody.appendChild(row);
+  });
+  const activeCount = employees.filter(employee => employee.active).length;
+  const archivedCount = employees.length - activeCount;
+  document.getElementById('employee-management-status').textContent =
+    `${activeCount} ativa(s) • ${archivedCount} arquivada(s). Funcionárias arquivadas não entram em novos preenchimentos manuais; os registros existentes são preservados.`;
+}
+
+function restoreEmployeeRegistry() {
+  try {
+    const raw = localStorage.getItem(EMPLOYEE_STORAGE_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    if (!Array.isArray(saved)) throw new Error('O cadastro salvo não é uma lista válida.');
+    const restored = saved.map(employee => {
+      if (!employee || typeof employee.name !== 'string' || typeof employee.active !== 'boolean') {
+        throw new Error('Há um registro inválido no cadastro salvo.');
+      }
+      const name = formatEmployeeName(employee.name);
+      if (!isValidEmployeeName(name)) throw new Error('Há um nome inválido no cadastro salvo.');
+      return { name, active: employee.active };
+    });
+    const uniqueNames = new Set(restored.map(employee => employee.name.toLocaleLowerCase('pt-BR')));
+    if (uniqueNames.size !== restored.length) throw new Error('O cadastro salvo contém nomes duplicados.');
+    employeeRegistry = restored;
+  } catch (error) {
+    console.error('Não foi possível carregar o cadastro salvo de funcionárias:', error);
+    alert('Não foi possível carregar o cadastro de funcionárias salvo. Os nomes padrão serão exibidos; verifique o Backup JSON antes de fazer alterações.');
+    employeeRegistry = DEFAULT_EMPLOYEE_NAMES.map(name => ({ name, active: true }));
+  }
 }
 
 function renderJornadaTables() {
@@ -1629,7 +1809,11 @@ function addManualDayRow() {
     alert('Informe o mês de referência no formato "Mês/AAAA" antes de criar os lançamentos.');
     return;
   }
-  const names = Object.keys(state.summary.empMap || {});
+  const names = getActiveEmployeeNames();
+  if (!names.length) {
+    alert('Não há funcionárias ativas. Reative ou cadastre uma funcionária antes de preencher a jornada manualmente.');
+    return;
+  }
   const existing = new Set(state.scheduleRecords.map((record) => {
     const date = parseScheduleDate(record.dia);
     return date ? `${record.nome.toLocaleLowerCase('pt-BR')}|${date.year}-${date.month}-${date.day}` : '';
@@ -2262,6 +2446,7 @@ function exportAllJSON() {
     exportedAt: new Date().toISOString(),
     activeCompetenceKey,
     competences: competenceArchive,
+    employees: employeeRegistry,
     anexoIXWorkbook: anexoIXSheets.length ? { sourceName: anexoIXSourceName, sheets: anexoIXSheets } : null
   }, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -2403,7 +2588,7 @@ function keepOnlyCurrentMonthSchedule() {
 }
 
 function getCompetenceFieldValues() {
-  const excludedIds = new Set(['csv-file-input', 'mat-search', 'filter-emp-select', 'pdf-doc-type']);
+  const excludedIds = new Set(['csv-file-input', 'mat-search', 'filter-emp-select', 'pdf-doc-type', 'employee-name-input']);
   const values = {};
   document.querySelectorAll('input[id], select[id], textarea[id]').forEach((field) => {
     if (!excludedIds.has(field.id) && !field.readOnly) values[field.id] = field.value;
@@ -2561,11 +2746,15 @@ function startNextCompetence() {
   document.getElementById('imr-ind3').value = 25;
   document.getElementById('imr-ind4').value = 20;
   document.getElementById('imr-comentario').value = '';
+  document.getElementById('vt-dif-mensal').value = 0;
   document.getElementById('vt-dias-descontar').value = 0;
+  document.getElementById('creche-dif-mensal').value = 0;
   document.getElementById('creche-valor-pago').value = 0;
   document.getElementById('vt-obs').value = '';
-  state.materials = JSON.parse(JSON.stringify(INITIAL_MATERIALS));
-  state.materials.forEach((material) => { material.qtdMes = 0; });
+  state.materials = INITIAL_MATERIALS.map((material) => ({
+    ...material,
+    qtdMes: material.qtdAno / 12
+  }));
   state.quality = JSON.parse(JSON.stringify(QUALITY_QUESTIONS));
   state.scheduleRecords = [];
   renderMaterialsTable();
@@ -2589,6 +2778,7 @@ dz.addEventListener('drop', (e) => {
 
 // Inicialização
 window.addEventListener('DOMContentLoaded', () => {
+  restoreEmployeeRegistry();
   try {
     if (!restoreSavedCompetence()) resetToNov2026Defaults(true);
   } catch (error) {
@@ -2599,6 +2789,7 @@ window.addEventListener('DOMContentLoaded', () => {
     resetToNov2026Defaults(true);
   }
   restoreAnexoIXWorkbook();
+  renderEmployeeRegistry();
   renderCompetenceArchive();
   document.querySelectorAll('input[id], select[id], textarea[id]').forEach((field) => {
     field.addEventListener('input', () => {
