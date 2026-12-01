@@ -369,7 +369,7 @@
     </div>
     <div class="header-actions">
       <span class="pill-ref" id="header-ref-badge">Ref: Novembro/2026 (8 dias)</span>
-      <button class="btn btn-secondary btn-sm" onclick="resetToNov2026Defaults()" title="Restaurar dados reais de Novembro/2026">↺ Dados Nov/26</button>
+      <button class="btn btn-secondary btn-sm" onclick="resetToNov2026Defaults()" title="Restaurar os dados de exemplo de Novembro/2026">↺ Exemplo Nov/26</button>
       <button class="btn btn-primary btn-sm" onclick="navigateTo('relatorios')">📄 Gerar PDFs & Conferência NF</button>
     </div>
   </div>
@@ -452,6 +452,20 @@
         <div class="card-title">⚙️ Parâmetros Gerais da Competência & Contrato</div>
         <button class="btn btn-outline btn-sm" onclick="exportAllJSON()">💾 Exportar Backup JSON</button>
       </div>
+      <div class="card" style="background:#f8fbf9; box-shadow:none; margin-bottom:1rem;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">🗂️ Histórico de competências</div>
+            <div id="storage-status" role="status" style="font-size:0.78rem; color:var(--muted); margin-top:0.2rem;">Os dados são salvos automaticamente neste navegador.</div>
+          </div>
+          <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
+            <select id="competence-archive-select" aria-label="Competências salvas" onchange="loadCompetenceFromArchive(this.value)"></select>
+            <button class="btn btn-outline btn-sm" onclick="saveCompetence()">💾 Salvar competência</button>
+            <button class="btn btn-primary btn-sm" onclick="startNextCompetence()">➜ Encerrar mês e iniciar próximo</button>
+          </div>
+        </div>
+        <p style="font-size:0.78rem; color:var(--muted);">Cada mês fica guardado separadamente neste navegador. Para usar em outro computador ou manter uma cópia externa, exporte o backup JSON.</p>
+      </div>
       <div class="form-grid">
         <div class="field">
           <label>Órgão / Unidade</label>
@@ -467,7 +481,7 @@
         </div>
         <div class="field">
           <label>Nº do Contrato / Pregão</label>
-          <input type="text" id="cfg-contrato" value="Contrato XX/2026 (Pregão 429/2026)" onchange="recalculateAll()">
+          <input type="text" id="cfg-contrato" value="Contrato 180/2026 (Pregão 429/2026)" onchange="recalculateAll()">
         </div>
         <div class="field">
           <label>Gestor / Fiscalização</label>
@@ -545,14 +559,14 @@
         <div class="card-title">⏱️ Importação da Planilha de Horários (Controle de Acesso / Portaria)</div>
         <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
           <button class="btn btn-secondary btn-sm" onclick="loadSampleCSVData()">📥 Carregar Exemplo CSV (23 a 30/11/2026)</button>
-          <button class="btn btn-outline btn-sm" onclick="addManualDayRow()">+ Adicionar Dia Manualmente</button>
+          <button class="btn btn-outline btn-sm" onclick="addManualDayRow()">+ Preencher Mês Manualmente</button>
         </div>
       </div>
 
       <div class="dropzone" id="csv-dropzone" onclick="document.getElementById('csv-file-input').click()">
         <input type="file" id="csv-file-input" accept=".csv,.txt,.xlsx,.xls" style="display:none" onchange="handleScheduleFileUpload(event)">
         <p style="font-weight:700; color:var(--ifc-green-dark); margin-bottom:0.25rem;">📂 Clique aqui ou arraste o arquivo <code>relatorio_terceirizados.csv</code> (ou Excel)</p>
-        <p style="font-size:0.78rem; color:var(--muted);">O sistema lê automaticamente as colunas <strong>NOME, DIA, ENTRADAS, SAÍDAS</strong>, pareia múltiplos turnos no mesmo dia, aplica tolerância configurável e calcula os minutos não trabalhados e a glosa de cada funcionária.</p>
+        <p style="font-size:0.78rem; color:var(--muted);">O sistema lê automaticamente as colunas <strong>NOME, DIA, ENTRADAS, SAÍDAS</strong>, importa somente datas da competência atual, pareia múltiplos turnos no mesmo dia, aplica tolerância configurável e calcula os minutos não trabalhados e a glosa de cada funcionária.</p>
       </div>
 
       <div class="form-grid" style="margin-top:1rem; background:#f8fbf9; padding:0.85rem; border-radius:8px; border:1px solid var(--border);">
@@ -666,6 +680,27 @@
           </div>
         </div>
       </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">📚 Planilha Anexo IX completa</div>
+          <div style="font-size:0.78rem; color:var(--muted);">Importe e consulte todas as abas da planilha. Os dados ficam salvos neste navegador.</div>
+        </div>
+        <div>
+          <input type="file" id="anexo-ix-file-input" accept=".xlsx,.xls,.ods" style="display:none" onchange="handleAnexoIXUpload(event)">
+          <button class="btn btn-outline btn-sm" onclick="document.getElementById('anexo-ix-file-input').click()">📂 Importar planilha completa</button>
+        </div>
+      </div>
+      <div class="form-grid" style="grid-template-columns:minmax(220px, 360px);">
+        <div class="field">
+          <label for="anexo-ix-sheet-select">Aba da planilha</label>
+          <select id="anexo-ix-sheet-select" onchange="renderAnexoIXWorkbook()"></select>
+        </div>
+      </div>
+      <div id="anexo-ix-workbook-status" role="status" style="font-size:0.8rem; color:var(--muted); margin:0.5rem 0;">Importe o arquivo Anexo IX para consultar as oito abas completas.</div>
+      <div id="anexo-ix-sheet-content" class="table-wrap" style="max-height:650px;"></div>
     </div>
   </section>
 
@@ -889,6 +924,7 @@
             <option value="imr">📋 Apenas Instrumento de Medição de Resultado (IMR + Avaliação + VT)</option>
             <option value="jornada">⏱️ Apenas Cálculo Mensal de Jornada (Por Funcionária)</option>
             <option value="nf">🧾 Apenas Demonstrativo de Conferência p/ Nota Fiscal</option>
+            <option value="materiais">🧴 Relatório Mensal de Entrega de Materiais</option>
           </select>
           <button class="btn btn-primary" onclick="downloadGeneratedPDF()">⬇️ Baixar PDF Agora</button>
           <button class="btn btn-outline" onclick="window.print()">🖨️ Imprimir / Salvar PDF Navegador</button>
@@ -1045,6 +1081,15 @@ let state = {
   scheduleRecords: [], // { id, nome, dia, entradasRaw, saidasRaw, minBrutos, minConsiderados, observacao }
   summary: {}
 };
+const COMPETENCE_STORAGE_KEY = 'sgf-imr-ifc-competences-v1';
+const ANEXO_IX_STORAGE_KEY = 'sgf-imr-ifc-anexo-ix-v1';
+let competenceArchive = {};
+let anexoIXSheets = [];
+let anexoIXSourceName = '';
+let activeCompetenceKey = '';
+let restoringCompetence = false;
+let storageNoticeShown = false;
+let saveInputTimeout;
 
 // ============================================================================
 // 3. UTILITÁRIOS DE FORMATAÇÃO E PARSE DE HORÁRIOS
@@ -1116,12 +1161,24 @@ function applyScheduleRule(minBrutos, nome, dia, entradasStr, saidasStr) {
 function parseCSVContent(csvText) {
   const parsed = Papa.parse(csvText.trim(), { header: true, skipEmptyLines: true });
   const records = [];
+  let datesOutsideCompetence = 0;
+  let invalidDates = 0;
   parsed.data.forEach((row, idx) => {
     const nomeRaw = row['NOME'] || row['Nome'] || row['FUNCIONARIO'] || row['Funcionário'] || Object.values(row)[0];
     const diaRaw = (row['DIA'] || row['Dia'] || row['DATA'] || row['Data'] || "").trim();
     const entRaw = (row['ENTRADAS'] || row['Entradas'] || "").trim();
     const saiRaw = (row['SAÍDAS'] || row['SAIDAS'] || row['Saídas'] || "").trim();
     if (!nomeRaw || !diaRaw) return;
+
+    const date = parseScheduleDate(diaRaw);
+    if (!date) {
+      invalidDates++;
+      return;
+    }
+    if (!isDateInCurrentCompetence(date)) {
+      datesOutsideCompetence++;
+      return;
+    }
 
     const nome = normalizeName(nomeRaw);
     const minBrutos = computeRawMinutesFromStrings(entRaw, saiRaw);
@@ -1138,22 +1195,38 @@ function parseCSVContent(csvText) {
       obs: rule.obs
     });
   });
+  if (!records.length) {
+    alert('Nenhum registro com data válida da competência atual foi encontrado. Os dados de jornada existentes foram mantidos.');
+    return;
+  }
   state.scheduleRecords = records;
+  recalculateAll();
   populateEmployeeFilter();
   renderJornadaTables();
-  recalculateAll();
+  if (datesOutsideCompetence || invalidDates) {
+    const notices = [];
+    if (datesOutsideCompetence) notices.push(`${datesOutsideCompetence} registro(s) de outros meses ignorados`);
+    if (invalidDates) notices.push(`${invalidDates} registro(s) com data inválida ignorados`);
+    alert(`${notices.join('; ')}. Foram importados somente os registros de ${document.getElementById('cfg-mes').value}.`);
+  }
 }
 
 function reprocessAllSchedules() {
   state.scheduleRecords.forEach(r => {
+    if (r.pendente) {
+      r.minBrutos = 0;
+      r.minConsiderados = 0;
+      r.obs = "Ponto pendente de preenchimento";
+      return;
+    }
     const minBrutos = computeRawMinutesFromStrings(r.entradasRaw, r.saidasRaw);
     r.minBrutos = minBrutos;
     const rule = applyScheduleRule(minBrutos, r.nome, r.dia, r.entradasRaw, r.saidasRaw);
     r.minConsiderados = rule.minConsiderados;
     r.obs = rule.obs;
   });
-  renderJornadaTables();
   recalculateAll();
+  renderJornadaTables();
 }
 
 function handleScheduleFileUpload(event) {
@@ -1233,19 +1306,33 @@ function recalculateAll() {
   });
 
   state.scheduleRecords.forEach(r => {
+    const date = parseScheduleDate(r.dia);
+    const holiday = date ? getHolidayForDate(date) : null;
     if (!empMap[r.nome]) {
       empMap[r.nome] = { nome: r.nome, dias: 0, minPrev: 0, minTrab: 0, minAus: 0, glosa: 0, rows: [] };
     }
+    if (r.pendente) {
+      empMap[r.nome].rows.push({ ...r, feriado: holiday?.name || '', minTrab: null, minAus: null, glosaDia: null });
+      return;
+    }
     const minTrab = Math.max(0, Math.min(minDia, Number(r.minConsiderados)));
-    const minAus = Math.max(0, minDia - minTrab);
-    const glosaDia = ((valorPosto / diasUteis) / minDia) * minAus;
+    const noPointOnHoliday = Boolean(holiday && minTrab === 0 && !r.entradasRaw && !r.saidasRaw);
+    const minAus = noPointOnHoliday ? 0 : Math.max(0, minDia - minTrab);
+    const glosaDia = noPointOnHoliday ? 0 : ((valorPosto / diasUteis) / minDia) * minAus;
 
     empMap[r.nome].dias += 1;
     empMap[r.nome].minPrev += minDia;
     empMap[r.nome].minTrab += minTrab;
     empMap[r.nome].minAus += minAus;
     empMap[r.nome].glosa += glosaDia;
-    empMap[r.nome].rows.push({ ...r, minTrab, minAus, glosaDia });
+    empMap[r.nome].rows.push({
+      ...r,
+      feriado: holiday?.name || '',
+      obs: noPointOnHoliday ? `${holiday.name} — sem registro de ponto; sem glosa` : r.obs,
+      minTrab,
+      minAus,
+      glosaDia
+    });
   });
 
   let totalGlosaFaltas = 0;
@@ -1330,6 +1417,7 @@ function recalculateAll() {
   };
 
   updateAllUI();
+  saveCompetence();
 }
 
 // ============================================================================
@@ -1469,16 +1557,16 @@ function renderJornadaTables() {
     emp.rows.forEach(r => {
       rowsHtml += `
         <tr>
-          <td><strong>${r.dia}</strong></td>
+          <td><strong>${r.dia}</strong>${r.feriado ? `<br><span class="badge badge-warn">${r.feriado}</span>` : ''}</td>
           <td style="font-size:0.76rem;">${r.entradasRaw || '—'}</td>
           <td style="font-size:0.76rem;">${r.saidasRaw || '—'}</td>
-          <td class="num">${r.minBrutos} min</td>
+          <td class="num">${r.pendente ? 'Pendente' : `${r.minBrutos} min`}</td>
           <td class="num">
-            <input type="number" min="0" max="${s.minDia}" value="${r.minTrab}" style="width:82px; text-align:right; padding:0.25rem 0.4rem;"
+            <input type="number" min="0" max="${s.minDia}" value="${r.pendente ? '' : r.minTrab}" placeholder="${r.pendente ? 'minutos' : ''}" style="width:82px; text-align:right; padding:0.25rem 0.4rem;"
               onchange="updateSingleRecordMinutes('${r.id}', this.value)">
           </td>
-          <td class="num" style="color:${r.minAus > 0 ? 'var(--danger)' : 'inherit'}; font-weight:700;">${r.minAus}</td>
-          <td class="num" style="color:${r.glosaDia > 0 ? 'var(--danger)' : 'inherit'}; font-weight:700;">${fmtBRL(r.glosaDia)}</td>
+          <td class="num" style="color:${r.minAus > 0 ? 'var(--danger)' : 'inherit'}; font-weight:700;">${r.pendente ? '—' : r.minAus}</td>
+          <td class="num" style="color:${r.glosaDia > 0 ? 'var(--danger)' : 'inherit'}; font-weight:700;">${r.pendente ? '—' : fmtBRL(r.glosaDia)}</td>
           <td style="font-size:0.75rem; color:var(--muted);">${r.obs || ''}</td>
         </tr>
       `;
@@ -1496,7 +1584,7 @@ function renderJornadaTables() {
           <table>
             <thead>
               <tr>
-                <th>Data</th>
+                <th>Data / Feriado</th>
                 <th>Entradas (Portaria)</th>
                 <th>Saídas (Portaria)</th>
                 <th class="num">Apurado Bruto</th>
@@ -1524,9 +1612,11 @@ function renderJornadaTables() {
 }
 
 function updateSingleRecordMinutes(id, newVal) {
+  if (newVal === '') return;
   const rec = state.scheduleRecords.find(r => r.id === id);
   if (rec) {
     rec.minConsiderados = Math.max(0, Number(newVal) || 0);
+    rec.pendente = false;
     rec.obs = rec.minConsiderados === 0 ? "Ausência sem reposição (editado)" : "Ajustado manualmente";
     recalculateAll();
     renderJornadaTables();
@@ -1534,23 +1624,45 @@ function updateSingleRecordMinutes(id, newVal) {
 }
 
 function addManualDayRow() {
-  const dia = prompt("Informe a data (DD/MM/AAAA):", "01/12/2026");
-  if (!dia) return;
+  const month = getCurrentCompetenceMonth();
+  if (!month) {
+    alert('Informe o mês de referência no formato "Mês/AAAA" antes de criar os lançamentos.');
+    return;
+  }
   const names = Object.keys(state.summary.empMap || {});
-  names.forEach((nome, i) => {
-    state.scheduleRecords.push({
-      id: `manual_${Date.now()}_${i}`,
-      nome,
-      dia,
-      entradasRaw: "06:00:00",
-      saidasRaw: "15:00:00",
-      minBrutos: 480,
-      minConsiderados: 480,
-      obs: "Lançamento manual"
+  const existing = new Set(state.scheduleRecords.map((record) => {
+    const date = parseScheduleDate(record.dia);
+    return date ? `${record.nome.toLocaleLowerCase('pt-BR')}|${date.year}-${date.month}-${date.day}` : '';
+  }));
+  const daysInMonth = new Date(month.year, month.month, 0).getDate();
+  let added = 0;
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dia = `${String(day).padStart(2, '0')}/${String(month.month).padStart(2, '0')}/${month.year}`;
+    names.forEach((nome) => {
+      const key = `${nome.toLocaleLowerCase('pt-BR')}|${month.year}-${month.month}-${day}`;
+      if (existing.has(key)) return;
+      state.scheduleRecords.push({
+        id: `manual_${month.year}${String(month.month).padStart(2, '0')}${String(day).padStart(2, '0')}_${added}`,
+        nome,
+        dia,
+        entradasRaw: "",
+        saidasRaw: "",
+        minBrutos: 0,
+        minConsiderados: 0,
+        obs: "Ponto pendente de preenchimento",
+        pendente: true
+      });
+      existing.add(key);
+      added++;
     });
-  });
+  }
   recalculateAll();
   renderJornadaTables();
+  if (added) {
+    alert(`${added} lançamento(s) em branco criado(s) para ${document.getElementById('cfg-mes').value}. Preencha os minutos trabalhados; os lançamentos pendentes não geram glosa.`);
+  } else {
+    alert(`O mês de ${document.getElementById('cfg-mes').value} já possui lançamentos para todos os dias e colaboradores.`);
+  }
 }
 
 function renderMaterialsTable() {
@@ -1579,6 +1691,130 @@ function renderMaterialsTable() {
       </tr>
     `;
   });
+}
+
+function handleAnexoIXUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const workbook = XLSX.read(reader.result, { type: 'array', cellDates: true });
+      anexoIXSheets = workbook.SheetNames.map(name => {
+        const worksheet = workbook.Sheets[name];
+        const range = XLSX.utils.decode_range(worksheet['!ref'] || 'A1');
+        const rows = [];
+        let lastColumn = 0;
+        for (let rowIndex = range.s.r; rowIndex <= range.e.r; rowIndex++) {
+          const cells = [];
+          for (let columnIndex = range.s.c; columnIndex <= range.e.c; columnIndex++) {
+            const cell = worksheet[XLSX.utils.encode_cell({ r: rowIndex, c: columnIndex })];
+            let value = cell?.w ?? cell?.v;
+            if (value instanceof Date) value = value.toLocaleDateString('pt-BR');
+            if (value === undefined && cell?.f) value = `=${cell.f}`;
+            cells.push(value === undefined || value === null ? '' : String(value));
+          }
+          while (cells.length && !cells[cells.length - 1]) cells.pop();
+          if (cells.some(Boolean)) {
+            lastColumn = Math.max(lastColumn, cells.length);
+            rows.push({ rowNumber: rowIndex + 1, cells });
+          }
+        }
+        rows.forEach(row => { row.cells.length = lastColumn; });
+        return { name, rows, columns: lastColumn, startColumn: range.s.c };
+      });
+      anexoIXSourceName = file.name;
+      renderAnexoIXWorkbook();
+      document.getElementById('anexo-ix-workbook-status').textContent =
+        `${anexoIXSourceName} • ${anexoIXSheets.length} abas importadas.`;
+    } catch (error) {
+      console.error('Não foi possível importar a planilha Anexo IX:', error);
+      alert('Não foi possível ler a planilha Anexo IX. Verifique se o arquivo é XLSX, XLS ou ODS válido e tente novamente.');
+      event.target.value = '';
+      return;
+    }
+    try {
+      localStorage.setItem(ANEXO_IX_STORAGE_KEY, JSON.stringify({
+        sourceName: anexoIXSourceName,
+        sheets: anexoIXSheets
+      }));
+      document.getElementById('anexo-ix-workbook-status').textContent += ' Os dados foram salvos neste navegador.';
+    } catch (error) {
+      console.error('Não foi possível salvar a planilha Anexo IX neste navegador:', error);
+      document.getElementById('anexo-ix-workbook-status').textContent += ' Não foi possível salvar; exporte o backup JSON.';
+      alert('A planilha foi importada para esta sessão, mas não pôde ser salva neste navegador. Exporte o Backup JSON e verifique o espaço disponível.');
+    } finally {
+      event.target.value = '';
+    }
+  };
+  reader.onerror = () => {
+    console.error('Falha ao ler o arquivo da planilha Anexo IX.');
+    alert('Falha ao ler o arquivo da planilha Anexo IX.');
+    event.target.value = '';
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function renderAnexoIXWorkbook() {
+  const select = document.getElementById('anexo-ix-sheet-select');
+  const container = document.getElementById('anexo-ix-sheet-content');
+  const status = document.getElementById('anexo-ix-workbook-status');
+  if (!select || !container || !status) return;
+  const selectedSheet = select.value;
+  select.replaceChildren();
+  anexoIXSheets.forEach(sheet => {
+    const option = document.createElement('option');
+    option.value = sheet.name;
+    option.textContent = sheet.name;
+    select.appendChild(option);
+  });
+  if (!anexoIXSheets.length) {
+    container.innerHTML = '';
+    status.textContent = 'Importe o arquivo Anexo IX para consultar as oito abas completas.';
+    return;
+  }
+  select.value = anexoIXSheets.some(sheet => sheet.name === selectedSheet) ? selectedSheet : anexoIXSheets[0].name;
+  const sheet = anexoIXSheets.find(item => item.name === select.value);
+  const columnName = index => {
+    let name = '';
+    for (let value = index + 1; value; value = Math.floor((value - 1) / 26)) {
+      name = String.fromCharCode(65 + (value - 1) % 26) + name;
+    }
+    return name;
+  };
+  const escapeHTML = value => String(value).replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[char]);
+  const headers = Array.from({ length: sheet.columns }, (_, index) => `<th>${columnName(index + (sheet.startColumn || 0))}</th>`).join('');
+  const rows = sheet.rows.map(row => `
+    <tr>
+      <th class="center">${row.rowNumber}</th>
+      ${Array.from({ length: sheet.columns }, (_, index) => `<td>${escapeHTML(row.cells[index] || '')}</td>`).join('')}
+    </tr>
+  `).join('');
+  container.innerHTML = `
+    <table>
+      <thead><tr><th>Linha</th>${headers}</tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+  status.textContent = `${anexoIXSourceName} • aba ${sheet.name} • ${sheet.rows.length} linhas com conteúdo`;
+}
+
+function restoreAnexoIXWorkbook() {
+  try {
+    const raw = localStorage.getItem(ANEXO_IX_STORAGE_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    if (!Array.isArray(saved.sheets)) throw new Error('O backup da planilha não contém abas válidas.');
+    anexoIXSheets = saved.sheets;
+    anexoIXSourceName = saved.sourceName || 'Anexo IX';
+    renderAnexoIXWorkbook();
+  } catch (error) {
+    console.error('Não foi possível restaurar a planilha Anexo IX salva:', error);
+    document.getElementById('anexo-ix-workbook-status').textContent =
+      'O conteúdo salvo da planilha Anexo IX está inválido; importe novamente o arquivo original.';
+  }
 }
 
 function updateMaterialQty(idx, val) {
@@ -1650,6 +1886,59 @@ function renderPDFPreview() {
   const comentarioIMR = document.getElementById('imr-comentario').value || "Sem ocorrências impeditivas no período avaliado.";
 
   let html = '';
+
+  if (type === 'materiais') {
+    const materialRows = state.materials.map(material => {
+      const totalMes = Number(material.qtdMes || 0) * Number(material.vu || 0);
+      return `
+        <tr>
+          <td class="center">${material.item}</td>
+          <td>${material.un}</td>
+          <td>${material.desc}</td>
+          <td class="num">${formatQuantity(material.qtdMes)}</td>
+          <td class="num">${fmtBRL(material.vu)}</td>
+          <td class="num">${fmtBRL(totalMes)}</td>
+        </tr>
+      `;
+    }).join('');
+    const totalMateriais = state.materials.reduce(
+      (total, material) => total + Number(material.qtdMes || 0) * Number(material.vu || 0),
+      0
+    );
+    html = `
+      <div class="pdf-page">
+        <div class="pdf-header-bar">
+          <div>
+            <h2>RELATÓRIO MENSAL DE ENTREGA DE MATERIAIS</h2>
+            <div style="font-size:8.5pt; color:#333;">${orgao} • ${contrato}</div>
+          </div>
+          <div class="pdf-meta"><strong>Competência:</strong><br>${mes}</div>
+        </div>
+        <div style="font-size:9pt; margin-bottom:0.6rem;"><strong>Empresa:</strong> ${empresa} • <strong>CNPJ:</strong> ${cnpj}</div>
+        <table class="pdf-table">
+          <thead>
+            <tr>
+              <th class="center">Item</th>
+              <th>Unidade</th>
+              <th>Descrição do material</th>
+              <th class="num">Qtd. entregue</th>
+              <th class="num">Valor unitário</th>
+              <th class="num">Total do item</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${materialRows}
+            <tr style="background:#e6ece8; font-weight:800;">
+              <td colspan="5">TOTAL DE MATERIAIS ENTREGUES NO MÊS</td>
+              <td class="num">${fmtBRL(totalMateriais)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    `;
+    area.innerHTML = html;
+    return;
+  }
 
   // PÁGINA 1: DEMONSTRATIVO DE CONFERÊNCIA PARA EMISSÃO DE NOTA FISCAL
   if (type === 'completo' || type === 'nf') {
@@ -1906,10 +2195,10 @@ function renderPDFPreview() {
             <tbody>
               ${emp.rows.map(r => `
                 <tr>
-                  <td>${r.dia}</td>
-                  <td class="num">${r.minTrab}</td>
-                  <td class="num">${r.minAus}</td>
-                  <td class="num">${fmtBRL(r.glosaDia)}</td>
+                  <td>${r.dia}${r.feriado ? ` — ${r.feriado}` : ''}</td>
+                  <td class="num">${r.pendente ? 'Pendente' : r.minTrab}</td>
+                  <td class="num">${r.pendente ? '—' : r.minAus}</td>
+                  <td class="num">${r.pendente ? '—' : fmtBRL(r.glosaDia)}</td>
                 </tr>
               `).join('')}
               <tr style="background:#e6ece8; font-weight:800;">
@@ -1968,15 +2257,24 @@ function activateTab(tabId) {
 window.addEventListener('hashchange', () => activateTab(window.location.hash));
 
 function exportAllJSON() {
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  saveCompetence();
+  const blob = new Blob([JSON.stringify({
+    exportedAt: new Date().toISOString(),
+    activeCompetenceKey,
+    competences: competenceArchive,
+    anexoIXWorkbook: anexoIXSheets.length ? { sourceName: anexoIXSourceName, sheets: anexoIXSheets } : null
+  }, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
   a.download = `backup_fiscalizacao_imr_${Date.now()}.json`;
   a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function resetToNov2026Defaults() {
+function resetToNov2026Defaults(skipConfirm = false) {
+  if (!skipConfirm && !confirm("Restaurar os dados de exemplo de Novembro/2026? As informações da competência atual serão mantidas no histórico.")) return;
+  if (!skipConfirm) saveCompetence();
   document.getElementById('cfg-mes').value = "Novembro/2026";
   document.getElementById('cfg-dias-faturados').value = 8;
   document.getElementById('cfg-dias-uteis').value = 22;
@@ -2000,6 +2298,283 @@ function resetToNov2026Defaults() {
   recalculateAll();
 }
 
+const MONTH_NAMES_PT = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+function getCurrentCompetenceMonth() {
+  const match = document.getElementById('cfg-mes').value.trim().match(/^([a-záàâãéêíóôõúç]+)\s*\/\s*(\d{4})$/i);
+  if (!match) return null;
+  const monthIndex = MONTH_NAMES_PT.indexOf(match[1].toLocaleLowerCase('pt-BR'));
+  if (monthIndex < 0) return null;
+  return { month: monthIndex + 1, year: Number(match[2]) };
+}
+
+function parseScheduleDate(value) {
+  const raw = String(value).trim();
+  let day, month, year;
+  let match = raw.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2}|\d{4})$/);
+  if (match) {
+    day = Number(match[1]);
+    month = Number(match[2]);
+    year = Number(match[3]);
+    if (year < 100) year += 2000;
+  } else {
+    match = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (!match) return null;
+    year = Number(match[1]);
+    month = Number(match[2]);
+    day = Number(match[3]);
+  }
+  const parsed = new Date(year, month - 1, day);
+  if (parsed.getFullYear() !== year || parsed.getMonth() + 1 !== month || parsed.getDate() !== day) return null;
+  return { day, month, year };
+}
+
+function getEasterSunday(year) {
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31);
+  const day = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(year, month - 1, day);
+}
+
+function getHolidayForDate(date) {
+  const fixedHolidays = {
+    '1-1': 'Confraternização Universal',
+    '4-21': 'Tiradentes',
+    '5-1': 'Dia Mundial do Trabalho',
+    '9-7': 'Independência do Brasil',
+    '9-23': 'Aniversário de São Bento do Sul',
+    '10-12': 'Nossa Senhora Aparecida',
+    '11-2': 'Finados',
+    '11-15': 'Proclamação da República',
+    '11-20': 'Dia Nacional de Zumbi e da Consciência Negra',
+    '12-25': 'Natal'
+  };
+  const key = `${date.month}-${date.day}`;
+  if (fixedHolidays[key]) return { name: fixedHolidays[key] };
+
+  const easterSunday = getEasterSunday(date.year);
+  const goodFriday = new Date(easterSunday);
+  goodFriday.setDate(goodFriday.getDate() - 2);
+  if (date.month === goodFriday.getMonth() + 1 && date.day === goodFriday.getDate()) {
+    return { name: 'Sexta-feira Santa' };
+  }
+  const corpusChristi = new Date(easterSunday);
+  corpusChristi.setDate(corpusChristi.getDate() + 60);
+  if (date.month === corpusChristi.getMonth() + 1 && date.day === corpusChristi.getDate()) {
+    return { name: 'Corpus Christi' };
+  }
+
+  return null;
+}
+
+function formatQuantity(value) {
+  return Number(value || 0).toLocaleString('pt-BR', { maximumFractionDigits: 4 });
+}
+
+function isDateInCurrentCompetence(date) {
+  const competence = getCurrentCompetenceMonth();
+  return Boolean(competence && date.month === competence.month && date.year === competence.year);
+}
+
+function keepOnlyCurrentMonthSchedule() {
+  const before = state.scheduleRecords.length;
+  state.scheduleRecords = state.scheduleRecords.filter((record) => {
+    const date = parseScheduleDate(record.dia);
+    return date && isDateInCurrentCompetence(date);
+  });
+  const removed = before - state.scheduleRecords.length;
+  if (removed) {
+    populateEmployeeFilter();
+    recalculateAll();
+    renderJornadaTables();
+    alert(`${removed} registro(s) fora de ${document.getElementById('cfg-mes').value} foram removidos da jornada exibida.`);
+  }
+}
+
+function getCompetenceFieldValues() {
+  const excludedIds = new Set(['csv-file-input', 'mat-search', 'filter-emp-select', 'pdf-doc-type']);
+  const values = {};
+  document.querySelectorAll('input[id], select[id], textarea[id]').forEach((field) => {
+    if (!excludedIds.has(field.id) && !field.readOnly) values[field.id] = field.value;
+  });
+  return values;
+}
+
+function competenceKey(label) {
+  return label.trim().toLocaleLowerCase('pt-BR');
+}
+
+function renderCompetenceArchive() {
+  const select = document.getElementById('competence-archive-select');
+  if (!select) return;
+  const entries = Object.entries(competenceArchive).sort((a, b) => b[1].updatedAt.localeCompare(a[1].updatedAt));
+  select.replaceChildren();
+  entries.forEach(([key, item]) => {
+    const option = document.createElement('option');
+    option.value = key;
+    option.textContent = item.label;
+    select.appendChild(option);
+  });
+  if (activeCompetenceKey && competenceArchive[activeCompetenceKey]) {
+    select.value = activeCompetenceKey;
+  }
+}
+
+function saveCompetence() {
+  if (restoringCompetence) return;
+  const label = document.getElementById('cfg-mes').value.trim();
+  if (!label) {
+    document.getElementById('storage-status').textContent = 'Informe o mês de referência antes de salvar.';
+    return;
+  }
+  if (!getCurrentCompetenceMonth()) {
+    document.getElementById('storage-status').textContent = 'Use o formato Mês/AAAA para salvar a competência.';
+    return;
+  }
+  const key = competenceKey(label);
+  competenceArchive[key] = {
+    label,
+    updatedAt: new Date().toISOString(),
+    fields: getCompetenceFieldValues(),
+    state: JSON.parse(JSON.stringify(state))
+  };
+  activeCompetenceKey = key;
+  try {
+    localStorage.setItem(COMPETENCE_STORAGE_KEY, JSON.stringify({
+      activeCompetenceKey,
+      competences: competenceArchive
+    }));
+    document.getElementById('storage-status').textContent =
+      `Salvo automaticamente neste navegador • ${new Date(competenceArchive[key].updatedAt).toLocaleString('pt-BR')}`;
+    storageNoticeShown = false;
+    renderCompetenceArchive();
+  } catch (error) {
+    document.getElementById('storage-status').textContent = 'Não foi possível salvar neste navegador. Exporte o backup JSON para não perder os dados.';
+    console.error('Falha ao salvar a competência no armazenamento local:', error);
+    if (!storageNoticeShown) {
+      alert('Não foi possível salvar os dados neste navegador. Exporte o backup JSON e verifique o espaço disponível.');
+      storageNoticeShown = true;
+    }
+  }
+}
+
+function restoreCompetence(item) {
+  restoringCompetence = true;
+  let removedScheduleRecords = 0;
+  try {
+    Object.entries(item.fields || {}).forEach(([id, value]) => {
+      const field = document.getElementById(id);
+      if (field && !field.readOnly) field.value = value;
+    });
+    const savedScheduleRecords = item.state.scheduleRecords || [];
+    const currentScheduleRecords = savedScheduleRecords.filter((record) => {
+      const date = parseScheduleDate(record.dia);
+      return date && isDateInCurrentCompetence(date);
+    });
+    removedScheduleRecords = savedScheduleRecords.length - currentScheduleRecords.length;
+    state = {
+      materials: item.state.materials || JSON.parse(JSON.stringify(INITIAL_MATERIALS)),
+      quality: item.state.quality || JSON.parse(JSON.stringify(QUALITY_QUESTIONS)),
+      scheduleRecords: currentScheduleRecords,
+      summary: {}
+    };
+    renderMaterialsTable();
+    renderQualityTable();
+    populateEmployeeFilter();
+    recalculateAll();
+    renderJornadaTables();
+  } finally {
+    restoringCompetence = false;
+  }
+  if (removedScheduleRecords) {
+    saveCompetence();
+    alert(`${removedScheduleRecords} registro(s) de ponto fora da competência ${document.getElementById('cfg-mes').value} foram ignorados e removidos do histórico dessa competência.`);
+  }
+}
+
+function loadCompetenceFromArchive(key) {
+  const item = competenceArchive[key];
+  if (!item) return;
+  activeCompetenceKey = key;
+  restoreCompetence(item);
+  document.getElementById('storage-status').textContent = `Competência carregada: ${item.label}. Alterações serão salvas automaticamente.`;
+}
+
+function restoreSavedCompetence() {
+  const raw = localStorage.getItem(COMPETENCE_STORAGE_KEY);
+  if (!raw) return false;
+  const saved = JSON.parse(raw);
+  if (!saved.competences || !Object.keys(saved.competences).length) return false;
+  competenceArchive = saved.competences;
+  activeCompetenceKey = saved.activeCompetenceKey || Object.keys(competenceArchive)[0];
+  const item = competenceArchive[activeCompetenceKey];
+  if (!item) throw new Error('A competência ativa não foi encontrada no arquivo local.');
+  restoreCompetence(item);
+  renderCompetenceArchive();
+  return true;
+}
+
+function nextCompetenceLabel(label) {
+  const match = label.trim().match(/^([a-záàâãéêíóôõúç]+)\s*\/\s*(\d{4})$/i);
+  if (!match) return null;
+  const monthIndex = MONTH_NAMES_PT.indexOf(match[1].toLocaleLowerCase('pt-BR'));
+  if (monthIndex < 0) return null;
+  const nextIndex = (monthIndex + 1) % 12;
+  const nextYear = Number(match[2]) + (nextIndex === 0 ? 1 : 0);
+  return `${MONTH_NAMES_PT[nextIndex][0].toLocaleUpperCase('pt-BR')}${MONTH_NAMES_PT[nextIndex].slice(1)}/${nextYear}`;
+}
+
+function startNextCompetence() {
+  const currentLabel = document.getElementById('cfg-mes').value.trim();
+  const nextLabel = nextCompetenceLabel(currentLabel);
+  if (!nextLabel) {
+    alert('Informe o mês no formato "Mês/AAAA" para iniciar a próxima competência.');
+    return;
+  }
+  if (competenceArchive[competenceKey(nextLabel)] &&
+      !confirm(`A competência ${nextLabel} já possui dados salvos. Deseja carregá-la em vez de criar uma nova?`)) return;
+
+  saveCompetence();
+  const existingKey = competenceKey(nextLabel);
+  if (competenceArchive[existingKey]) {
+    loadCompetenceFromArchive(existingKey);
+    return;
+  }
+  document.getElementById('cfg-mes').value = nextLabel;
+  document.getElementById('cfg-dias-faturados').value = 30;
+  document.getElementById('cfg-dias-uteis').value = 22;
+  document.getElementById('cfg-tolerancia').value = 15;
+  document.getElementById('cfg-modo-jornada').value = 'tolerancia';
+  document.getElementById('imr-ind1').value = 10;
+  document.getElementById('imr-ind2').value = 20;
+  document.getElementById('imr-ind3').value = 25;
+  document.getElementById('imr-ind4').value = 20;
+  document.getElementById('imr-comentario').value = '';
+  document.getElementById('vt-dias-descontar').value = 0;
+  document.getElementById('creche-valor-pago').value = 0;
+  document.getElementById('vt-obs').value = '';
+  state.materials = JSON.parse(JSON.stringify(INITIAL_MATERIALS));
+  state.materials.forEach((material) => { material.qtdMes = 0; });
+  state.quality = JSON.parse(JSON.stringify(QUALITY_QUESTIONS));
+  state.scheduleRecords = [];
+  renderMaterialsTable();
+  renderQualityTable();
+  populateEmployeeFilter();
+  recalculateAll();
+  renderJornadaTables();
+}
+
 // Drag & Drop CSV
 const dz = document.getElementById('csv-dropzone');
 dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('dragover'); });
@@ -2014,7 +2589,24 @@ dz.addEventListener('drop', (e) => {
 
 // Inicialização
 window.addEventListener('DOMContentLoaded', () => {
-  resetToNov2026Defaults();
+  try {
+    if (!restoreSavedCompetence()) resetToNov2026Defaults(true);
+  } catch (error) {
+    console.error('Não foi possível carregar as competências salvas:', error);
+    alert('Não foi possível ler os dados salvos neste navegador. Os dados de exemplo serão carregados; exporte backups anteriores para recuperar informações.');
+    competenceArchive = {};
+    activeCompetenceKey = '';
+    resetToNov2026Defaults(true);
+  }
+  restoreAnexoIXWorkbook();
+  renderCompetenceArchive();
+  document.querySelectorAll('input[id], select[id], textarea[id]').forEach((field) => {
+    field.addEventListener('input', () => {
+      clearTimeout(saveInputTimeout);
+      saveInputTimeout = setTimeout(saveCompetence, 350);
+    });
+  });
+  document.getElementById('cfg-mes').addEventListener('change', keepOnlyCurrentMonthSchedule);
   if (window.location.hash) activateTab(window.location.hash);
 });
 </script>

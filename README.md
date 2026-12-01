@@ -9,6 +9,16 @@ Aplicação web estática (100% client-side, pronta para hospedagem gratuita no 
 4. **Instrumento de Medição de Resultado (IMR):** Calcula os 5 indicadores (EPIs/Uniformes, Tempo de Resposta, Pagamento de Salários, Falta de Materiais e a Planilha de Avaliação da Qualidade com 21 quesitos), determinando o Fator de Ajuste e o **Valor Líquido Autorizado para Emissão da Nota Fiscal**.
 5. **Exportação em PDF Oficial:** Gera o pacote completo ou documentos individuais (IMR, Cálculo Mensal de Jornada por Funcionária e Demonstrativo de Conferência de NF) no layout oficial A4.
 
+## Histórico mensal e armazenamento
+
+Os dados da competência são salvos automaticamente no armazenamento local do navegador usado para acessar o sistema. Para iniciar outro mês, use **Encerrar mês e iniciar próximo**: a competência atual permanece no histórico, e a nova começa com a jornada em branco. A importação de CSV/Excel mantém somente registros datados no mês selecionado. O preenchimento manual cria linhas pendentes para cada colaboradora em todos os dias do mês; elas não contam como faltas até que os minutos trabalhados sejam informados. Use o seletor de competências para consultar meses anteriores e gerar novamente seus relatórios.
+
+Esse armazenamento fica apenas no navegador e no dispositivo atuais; limpar os dados do navegador ou trocar de dispositivo pode removê-lo. Exporte regularmente o **Backup JSON** para manter uma cópia externa. Os PDFs continuam sendo gerados na aba de relatórios para a competência carregada.
+
+Na aba de relatórios, selecione **Relatório Mensal de Entrega de Materiais** para exportar os 51 itens, inclusive os sem entrega, com quantidade fracionária, valor unitário, total por item e total do mês. A jornada identifica feriados nacionais e os feriados locais configurados para São Bento do Sul (aniversário municipal em 23/09 e Corpus Christi); dias sem ponto nesses feriados não geram glosa, mas jornadas registradas são apuradas normalmente.
+
+Para consultar o conteúdo integral do Anexo IX, importe o arquivo XLSX no cartão **Planilha Anexo IX completa** da aba Materiais & Custos. O sistema exibe todas as abas e linhas com conteúdo, guarda essa cópia no navegador e a inclui no Backup JSON.
+
 ## Como publicar no GitHub Pages (igual ao exemplo `github.io`)
 
 1. Crie um repositório público no seu GitHub (ex.: `fiscalizacao-imr-ifc`).
