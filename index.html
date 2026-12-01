@@ -625,7 +625,7 @@
         <div class="kpi-card">
           <div class="kpi-label">Total Módulo 5 (Insumos/Func.)</div>
           <div class="kpi-value" id="mat-mod5-tot">R$ 139,26</div>
-          <div class="kpi-sub">Unif. R$ 82,86 + Mat. + Equip. R$ 6,50 + EPI R$ 31,60</div>
+          <div class="kpi-sub">Unif. R$ 82,86 + Mat. + Equip. <span id="mat-equip-unit">R$ 6,50</span> + EPI R$ 31,60</div>
         </div>
         <div class="kpi-card highlight">
           <div class="kpi-label">Valor Mensal Medido (c/ Materiais)</div>
@@ -1027,7 +1027,6 @@ const INITIAL_MATERIALS = [
   { item: 51, un: "Unidade", desc: "Vassourinha de nylon para vaso sanitário.", qtdAno: 12, vu: 5.175, qtdMes: 0 }
 ];
 
-const BASE_COST_PER_EMPLOYEE = 7328.21;
 const M2_AREAS = [
   { tipo: "Pisos acarpetados", areaDia: 0, precoM2: 6.10684166666667 },
   { tipo: "Pisos frios", areaDia: 1927.20, precoM2: 6.10684166666667 },
@@ -1048,9 +1047,50 @@ const M2_AREAS = [
   { tipo: "Face interna", areaDia: 0, precoM2: 1.79811311495522 },
   { tipo: "Fachadas envidraçadas", areaDia: 0, precoM2: 0.0118625518000518 }
 ];
-const CONTRACT_M2_BASE_VALUE = 40149.99;
-const M2_PRICE_CALIBRATION_FACTOR = CONTRACT_M2_BASE_VALUE
-  / M2_AREAS.reduce((total, area) => total + area.areaDia * area.precoM2, 0);
+const NOV2026_M2_AREAS = [
+  { tipo: "Pisos acarpetados", areaDia: 0, precoM2: 4.67646666666666 },
+  { tipo: "Pisos frios", areaDia: 1927.20, precoM2: 4.67646666666666 },
+  { tipo: "Laboratórios", areaDia: 618.22, precoM2: 12.4705777777778 },
+  { tipo: "Almoxarifados/ galpões", areaDia: 58.56, precoM2: 2.244704 },
+  { tipo: "Oficinas", areaDia: 3.43045454545455, precoM2: 3.11764444444445 },
+  { tipo: "Áreas com espaços livres – saguão, hall e salão", areaDia: 110.577272727273, precoM2: 3.74117333333334 },
+  { tipo: "Banheiros", areaDia: 680.70, precoM2: 18.7058666666666 },
+  { tipo: "Pisos pavimentados adjacentes/contíguos às edificações", areaDia: 224.80, precoM2: 3.11764444444445 },
+  { tipo: "Varrição de passeios e arruamentos", areaDia: 0.163636363636364, precoM2: 0.623528888888888 },
+  { tipo: "Pátios e áreas verdes — alta frequência", areaDia: 0, precoM2: 2.07842962962963 },
+  { tipo: "Pátios e áreas verdes — média frequência", areaDia: 0, precoM2: 2.07842962962963 },
+  { tipo: "Pátios e áreas verdes — baixa frequência", areaDia: 0, precoM2: 2.07842962962963 },
+  { tipo: "Coleta diária de detritos em pátios e áreas verdes", areaDia: 0, precoM2: 0.0561176 },
+  { tipo: "Áreas hospitalares e assemelhadas", areaDia: 0, precoM2: 12.4705777777778 },
+  { tipo: "Face externa com risco", areaDia: 9.14136363636364, precoM2: 3.47029137529138 },
+  { tipo: "Face externa sem risco", areaDia: 1.90405303030303, precoM2: 1.37695006747638 },
+  { tipo: "Face interna", areaDia: 0, precoM2: 1.37695006747638 },
+  { tipo: "Fachadas envidraçadas", areaDia: 0, precoM2: 0.00908404558404557 }
+];
+const ANEXO_COST_MODELS = {
+  november2026: {
+    equipmentCost: 6.50,
+    baseCostPerEmployee: 5611.76,
+    monthlyMeasuredBase: 30746.2576260187,
+    areas: NOV2026_M2_AREAS
+  },
+  default: {
+    equipmentCost: 16.21,
+    baseCostPerEmployee: 7328.21,
+    monthlyMeasuredBase: 40149.99,
+    areas: M2_AREAS
+  }
+};
+
+function getAnexoCostModel() {
+  const month = document.getElementById('cfg-mes').value.trim().toLocaleLowerCase('pt-BR');
+  const model = month === 'novembro/2026' ? ANEXO_COST_MODELS.november2026 : ANEXO_COST_MODELS.default;
+  const sourceM2Total = model.areas.reduce((total, area) => total + area.areaDia * area.precoM2, 0);
+  return {
+    ...model,
+    m2PriceCalibrationFactor: model.monthlyMeasuredBase / sourceM2Total
+  };
+}
 
 const QUALITY_QUESTIONS = [
   { grupo: "Execução dos Serviços", texto: "Avaliação direta dos banheiros em geral", nota: "B" },
@@ -1328,6 +1368,7 @@ function recalculateAll() {
   const minDia = Number(document.getElementById('cfg-min-dia').value) || 480;
   const valorPosto = Number(document.getElementById('cfg-valor-posto').value) || 2049.30;
   const qtdPostos = Number(document.getElementById('cfg-qtd-postos').value) || 6;
+  const anexoCostModel = getAnexoCostModel();
 
   // --- A. ANEXO IX: MATERIAIS, MÓDULOS 1 A 6 E VALOR MENSAL MEDIDO ---
   const totalMatMes = state.materials.reduce((acc, m) => acc + (Number(m.qtdMes || 0) * Number(m.vu || 0)), 0);
@@ -1339,7 +1380,7 @@ function recalculateAll() {
   const mod3 = 140.01937125;
   const mod4 = 272.02911132375;
   const mod5_unif = 82.8625;
-  const mod5_equip = 16.21;
+  const mod5_equip = anexoCostModel.equipmentCost;
   const mod5_ute = 0.00;
   const mod5_epi = 31.5983333333333;
   const mod5 = mod5_unif + matPorFunc + mod5_equip + mod5_ute + mod5_epi;
@@ -1351,7 +1392,8 @@ function recalculateAll() {
   const valorTotalEmpregado = Math.round(((subtotalABCDE + custosIndiretos + lucro) / (1 - taxaTributos)) * 100) / 100;
   const mod6 = valorTotalEmpregado - subtotalABCDE;
 
-  const valorMensalMedido = CONTRACT_M2_BASE_VALUE * (valorTotalEmpregado / BASE_COST_PER_EMPLOYEE);
+  const valorMensalMedido = anexoCostModel.monthlyMeasuredBase
+    * (valorTotalEmpregado / anexoCostModel.baseCostPerEmployee);
   const valorProporcionalMes = valorMensalMedido * (diasFaturados / 30);
 
   // --- B. JORNADA & GLOSA POR FALTAS SEM REPOSIÇÃO ---
@@ -1460,7 +1502,7 @@ function recalculateAll() {
 
   state.summary = {
     diasFaturados, diasUteis, minDia, valorPosto, qtdPostos,
-    totalMatMes, matPorFunc, mod1, mod2, mod3, mod4, mod5, mod6, subtotalABCDE, valorTotalEmpregado,
+    totalMatMes, matPorFunc, mod1, mod2, mod3, mod4, mod5, mod5_equip, mod6, subtotalABCDE, valorTotalEmpregado,
     valorMensalMedido, valorProporcionalMes,
     empMap, totalGlosaFaltas, totalMinAusentes,
     valorMensalComVT, valorMensalSemVT, difVTMensal, difVTDiario, diasVTDescontar, valorDescontarVT,
@@ -1524,6 +1566,7 @@ function updateAllUI() {
   document.getElementById('mat-tot-mes').textContent = fmtBRL(s.totalMatMes);
   document.getElementById('mat-por-func').textContent = fmtBRL(s.matPorFunc);
   document.getElementById('mat-mod5-tot').textContent = fmtBRL(s.mod5);
+  document.getElementById('mat-equip-unit').textContent = fmtBRL(s.mod5_equip);
   document.getElementById('mat-contrato-medido').textContent = fmtBRL(s.valorMensalMedido);
   document.querySelectorAll('.lbl-postos').forEach(el => el.textContent = s.qtdPostos);
 
@@ -1541,10 +1584,11 @@ function updateAllUI() {
 
   // M2 Summary
   const m2Body = document.getElementById('m2-summary-body');
+  const anexoCostModel = getAnexoCostModel();
   m2Body.innerHTML = '';
-  M2_AREAS.forEach(a => {
-    const precoAjustado = a.precoM2 * M2_PRICE_CALIBRATION_FACTOR
-      * (s.valorTotalEmpregado / BASE_COST_PER_EMPLOYEE);
+  anexoCostModel.areas.forEach(a => {
+    const precoAjustado = a.precoM2 * anexoCostModel.m2PriceCalibrationFactor
+      * (s.valorTotalEmpregado / anexoCostModel.baseCostPerEmployee);
     const sub = a.areaDia * precoAjustado;
     m2Body.innerHTML += `
       <tr>
