@@ -19,6 +19,8 @@ Esse armazenamento fica apenas no navegador e no dispositivo atuais; limpar os d
 
 Na aba de relatórios, selecione **Relatório Mensal de Entrega de Materiais** para exportar os 51 itens, inclusive os sem entrega, com quantidade fracionária, valor unitário, total por item e total do mês. A jornada identifica feriados nacionais e os feriados locais configurados para São Bento do Sul (aniversário municipal em 23/09 e Corpus Christi); dias sem ponto nesses feriados não geram glosa, mas jornadas registradas são apuradas normalmente.
 
+Na aba **Materiais & Custos**, importe uma foto de nota fiscal para reconhecer no próprio navegador o número, série, emissão, emitente, destinatário e valores. Confira os campos reconhecidos, escolha a competência e salve; as notas ficam no histórico dessa competência e no Backup JSON. O mês inicial do seletor é dezembro/2026.
+
 Para consultar o conteúdo integral do Anexo IX, importe o arquivo XLSX no cartão **Planilha Anexo IX completa** da aba Materiais & Custos. O sistema exibe todas as abas e linhas com conteúdo, guarda essa cópia no navegador e a inclui no Backup JSON.
 
 ## Como publicar no GitHub Pages (igual ao exemplo `github.io`)

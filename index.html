@@ -9,6 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <style>
     :root {
@@ -655,6 +656,75 @@
 
     <div class="card">
       <div class="card-header">
+        <div>
+          <div class="card-title">🧾 Importar Nota Fiscal por foto</div>
+          <div style="font-size:0.78rem; color:var(--muted);">O OCR é executado no navegador. Confira os campos reconhecidos antes de salvar.</div>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="invoice-competence">Mês de competência para esta nota</label>
+          <input type="month" id="invoice-competence" value="2026-12">
+        </div>
+        <div class="field">
+          <label for="invoice-image-input">Foto ou imagem da nota</label>
+          <input type="file" id="invoice-image-input" accept="image/*" onchange="handleInvoiceImageUpload(event)">
+        </div>
+      </div>
+      <div id="invoice-import-status" role="status" style="font-size:0.82rem; color:var(--muted); margin:0.5rem 0;">Selecione uma foto para reconhecer os dados da nota.</div>
+      <details id="invoice-ocr-details" style="margin:0.75rem 0; display:none;">
+        <summary style="cursor:pointer; font-size:0.82rem;">Conferir texto reconhecido na foto</summary>
+        <pre id="invoice-ocr-text" style="white-space:pre-wrap; max-height:220px; overflow:auto; font-size:0.75rem; background:#f8fbf9; padding:0.75rem; border-radius:6px;"></pre>
+      </details>
+      <div class="form-grid">
+        <div class="field">
+          <label for="invoice-number">Número da NF-e</label>
+          <input type="text" id="invoice-number" placeholder="Ex.: 95420">
+        </div>
+        <div class="field">
+          <label for="invoice-series">Série</label>
+          <input type="text" id="invoice-series" placeholder="Ex.: 1">
+        </div>
+        <div class="field">
+          <label for="invoice-issue-date">Data de emissão</label>
+          <input type="date" id="invoice-issue-date">
+        </div>
+        <div class="field">
+          <label for="invoice-emitter">Emitente</label>
+          <input type="text" id="invoice-emitter" placeholder="Razão social">
+        </div>
+        <div class="field">
+          <label for="invoice-recipient">Destinatário</label>
+          <input type="text" id="invoice-recipient" placeholder="Razão social">
+        </div>
+        <div class="field">
+          <label for="invoice-total">Valor total da nota (R$)</label>
+          <input type="number" id="invoice-total" min="0" step="0.01" placeholder="0,00">
+        </div>
+        <div class="field">
+          <label for="invoice-products-total">Total dos produtos (R$)</label>
+          <input type="number" id="invoice-products-total" min="0" step="0.01" placeholder="0,00">
+        </div>
+        <div class="field">
+          <label for="invoice-discount">Desconto (R$)</label>
+          <input type="number" id="invoice-discount" min="0" step="0.01" placeholder="0,00">
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; margin-top:0.75rem;">
+        <button class="btn btn-primary btn-sm" onclick="saveImportedInvoice()">Salvar nota na competência</button>
+      </div>
+      <div class="table-wrap" style="margin-top:1rem;">
+        <table>
+          <thead>
+            <tr><th>NF-e</th><th>Emissão</th><th>Emitente</th><th>Destinatário</th><th class="num">Total (R$)</th><th>Competência</th></tr>
+          </thead>
+          <tbody id="invoice-list-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
         <div class="card-title">📐 Composição de Custos por Posto & Medição por m² (Anexo IX)</div>
       </div>
       <div class="grid-2">
@@ -1161,6 +1231,7 @@ let state = {
   materials: JSON.parse(JSON.stringify(INITIAL_MATERIALS)),
   quality: JSON.parse(JSON.stringify(QUALITY_QUESTIONS)),
   scheduleRecords: [], // { id, nome, dia, entradasRaw, saidasRaw, minBrutos, minConsiderados, observacao }
+  invoices: [],
   summary: {}
 };
 const COMPETENCE_STORAGE_KEY = 'sgf-imr-ifc-competences-v1';
@@ -1921,6 +1992,210 @@ function renderMaterialsTable() {
   });
 }
 
+function parseInvoiceText(text) {
+  const normalized = text.replace(/\s+/g, ' ');
+  const firstMatch = (source, pattern) => source.match(pattern)?.[1]?.trim() || '';
+  const number = firstMatch(normalized, /\b(?:NF-e\s*)?N(?:[º°o]\.?)?\s*[,.:]?\s*(\d{4,})\b/i);
+  const series = firstMatch(normalized, /\bS[ÉE]RIE\s*(\d+)\b/i);
+  const dateMatch = normalized.match(/\b(\d{2})\/(\d{2})\/(\d{4})\b/);
+  const amount = (label) => {
+    const raw = firstMatch(normalized, new RegExp(`${label}[\\s\\S]{0,100}?(\\d{1,3}(?:\\.\\d{3})*,\\d{2})`, 'i'));
+    return raw ? Number(raw.replace(/\./g, '').replace(',', '.')) : '';
+  };
+  const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  const danfeLine = lines.findIndex(line => /\bDANFE\b/i.test(line));
+  const recipientLine = lines.findIndex(line => /DESTINAT[ÁA]RIO\s*\/\s*REMETENTE/i.test(line));
+  const emitterText = lines.slice(Math.max(0, danfeLine), recipientLine > danfeLine ? recipientLine : danfeLine + 8)
+    .find(line => /\bLTDA\b/i.test(line) && !/DANFE/i.test(line)) || '';
+  const recipientText = lines.slice(Math.max(0, recipientLine), recipientLine + 8)
+    .find(line => /\bLTDA\b/i.test(line) && !/DESTINAT[ÁA]RIO|CNPJ/i.test(line)) || '';
+  const companyPattern = /([A-ZÀ-Ü][A-ZÀ-Ü0-9 .&/-]{3,}?\s*LTDA)\b/i;
+  const headerWithoutLabels = normalized.replace(/\b(?:DANFE|DOCUMENTO|AUXILIAR|DA|NOTA|FISCAL|ELETR[ÔO]NICA)\b/gi, ' ');
+  const emitter = firstMatch(emitterText, companyPattern) ||
+    firstMatch(headerWithoutLabels, companyPattern);
+  const recipient = firstMatch(recipientText, companyPattern);
+  return {
+    number,
+    series,
+    issueDate: dateMatch ? `${dateMatch[3]}-${dateMatch[2]}-${dateMatch[1]}` : '',
+    emitter,
+    recipient,
+    total: amount('VALOR\\s+TOTAL\\s+DA\\s+NOTA'),
+    productsTotal: amount('VALOR\\s+TOTAL\\s+DOS\\s+PRODUTOS'),
+    discount: amount('DESCONTO')
+  };
+}
+
+async function handleInvoiceImageUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  if (!file.type.startsWith('image/')) {
+    alert('Selecione um arquivo de imagem válido.');
+    event.target.value = '';
+    return;
+  }
+  if (!window.Tesseract) {
+    alert('O OCR não foi carregado. Verifique a conexão com a internet e tente novamente.');
+    event.target.value = '';
+    return;
+  }
+
+  const status = document.getElementById('invoice-import-status');
+  status.textContent = 'Lendo a foto no navegador...';
+  try {
+    const { data: { text } } = await Tesseract.recognize(file, 'por', {
+      logger: (progress) => {
+        if (progress.status === 'recognizing text') {
+          status.textContent = `Reconhecendo texto da nota: ${Math.round(progress.progress * 100)}%`;
+        }
+      }
+    });
+    const parsed = parseInvoiceText(text);
+    document.getElementById('invoice-number').value = parsed.number;
+    document.getElementById('invoice-series').value = parsed.series;
+    document.getElementById('invoice-issue-date').value = parsed.issueDate;
+    document.getElementById('invoice-emitter').value = parsed.emitter;
+    document.getElementById('invoice-recipient').value = parsed.recipient;
+    document.getElementById('invoice-total').value = parsed.total;
+    document.getElementById('invoice-products-total').value = parsed.productsTotal;
+    document.getElementById('invoice-discount').value = parsed.discount;
+    document.getElementById('invoice-ocr-text').textContent = text;
+    document.getElementById('invoice-ocr-details').style.display = 'block';
+    status.textContent = 'Reconhecimento concluído. Revise e corrija os campos antes de salvar.';
+  } catch (error) {
+    console.error('Não foi possível reconhecer a nota fiscal:', error);
+    status.textContent = 'Não foi possível reconhecer a imagem. Preencha os campos manualmente e tente salvar.';
+    alert('Falha no reconhecimento da foto. Os dados podem ser preenchidos manualmente.');
+  } finally {
+    event.target.value = '';
+  }
+}
+
+function renderInvoiceList() {
+  const tbody = document.getElementById('invoice-list-body');
+  if (!tbody) return;
+  tbody.replaceChildren();
+  (state.invoices || []).forEach((invoice) => {
+    const row = document.createElement('tr');
+    [
+      `${invoice.number}${invoice.series ? ` / ${invoice.series}` : ''}`,
+      invoice.issueDate ? new Date(`${invoice.issueDate}T00:00:00`).toLocaleDateString('pt-BR') : '—',
+      invoice.emitter || '—',
+      invoice.recipient || '—',
+      fmtBRL(invoice.total),
+      invoice.competence
+    ].forEach((value, index) => {
+      const cell = document.createElement('td');
+      cell.textContent = value;
+      if (index === 4) cell.className = 'num';
+      row.appendChild(cell);
+    });
+    tbody.appendChild(row);
+  });
+  if (!(state.invoices || []).length) {
+    const row = document.createElement('tr');
+    const cell = document.createElement('td');
+    cell.colSpan = 6;
+    cell.textContent = 'Nenhuma nota fiscal importada nesta competência.';
+    cell.style.color = 'var(--muted)';
+    row.appendChild(cell);
+    tbody.appendChild(row);
+  }
+}
+
+function saveImportedInvoice() {
+  const monthValue = document.getElementById('invoice-competence').value;
+  const [year, month] = monthValue.split('-').map(Number);
+  if (!year || !month || month < 1 || month > 12) {
+    alert('Escolha o mês de competência da nota.');
+    return;
+  }
+  const number = document.getElementById('invoice-number').value.trim();
+  const issueDate = document.getElementById('invoice-issue-date').value;
+  const total = Number(document.getElementById('invoice-total').value);
+  if (!number || !issueDate || !Number.isFinite(total) || total < 0) {
+    alert('Informe e confira pelo menos o número, a data de emissão e o valor total da nota.');
+    return;
+  }
+
+  const competence = `${MONTH_NAMES_PT[month - 1][0].toLocaleUpperCase('pt-BR')}${MONTH_NAMES_PT[month - 1].slice(1)}/${year}`;
+  const invoice = {
+    id: `nf_${Date.now()}`,
+    number,
+    series: document.getElementById('invoice-series').value.trim(),
+    issueDate,
+    emitter: document.getElementById('invoice-emitter').value.trim(),
+    recipient: document.getElementById('invoice-recipient').value.trim(),
+    total,
+    productsTotal: Number(document.getElementById('invoice-products-total').value) || 0,
+    discount: Number(document.getElementById('invoice-discount').value) || 0,
+    competence
+  };
+  const key = competenceKey(competence);
+  const activeKey = activeCompetenceKey;
+  if (activeKey && competenceArchive[activeKey] && !saveCompetence()) return;
+
+  if (key === activeCompetenceKey) {
+    state.invoices ||= [];
+    state.invoices.push(invoice);
+    if (!saveCompetence()) {
+      state.invoices.pop();
+      return;
+    }
+    renderInvoiceList();
+  } else {
+    const previousTarget = competenceArchive[key];
+    let target = previousTarget ? JSON.parse(JSON.stringify(previousTarget)) : null;
+    if (!target) {
+      const fields = getCompetenceFieldValues();
+      fields['cfg-mes'] = competence;
+      fields['cfg-dias-faturados'] = '30';
+      fields['cfg-dias-uteis'] = '22';
+      fields['vt-dif-mensal'] = '0';
+      fields['vt-dias-descontar'] = '0';
+      fields['creche-dif-mensal'] = '0';
+      fields['creche-valor-pago'] = '0';
+      fields['vt-obs'] = '';
+      fields['imr-comentario'] = '';
+      target = {
+        label: competence,
+        updatedAt: new Date().toISOString(),
+        fields,
+        state: {
+          materials: INITIAL_MATERIALS.map((material) => ({ ...material, qtdMes: material.qtdAno / 12 })),
+          quality: JSON.parse(JSON.stringify(QUALITY_QUESTIONS)),
+          scheduleRecords: [],
+          invoices: [],
+          summary: {}
+        }
+      };
+    }
+    target.state.invoices ||= [];
+    target.state.invoices.push(invoice);
+    target.updatedAt = new Date().toISOString();
+    competenceArchive[key] = target;
+    try {
+      localStorage.setItem(COMPETENCE_STORAGE_KEY, JSON.stringify({
+        activeCompetenceKey,
+        competences: competenceArchive
+      }));
+      renderCompetenceArchive();
+      document.getElementById('invoice-import-status').textContent =
+        `NF-e ${number} salva na competência ${competence}.`;
+      storageNoticeShown = false;
+    } catch (error) {
+      if (previousTarget) competenceArchive[key] = previousTarget;
+      else delete competenceArchive[key];
+      console.error('Falha ao salvar a nota fiscal na competência:', error);
+      alert('A nota foi processada, mas não pôde ser salva neste navegador. Exporte o Backup JSON e tente novamente.');
+      return;
+    }
+  }
+  document.getElementById('invoice-import-status').textContent =
+    `NF-e ${number} salva na competência ${competence}.`;
+  renderCompetenceArchive();
+}
+
 function handleAnexoIXUpload(event) {
   const file = event.target.files[0];
   if (!file) return;
@@ -2521,9 +2796,11 @@ function resetToNov2026Defaults(skipConfirm = false) {
 
   state.materials = JSON.parse(JSON.stringify(INITIAL_MATERIALS));
   state.quality = JSON.parse(JSON.stringify(QUALITY_QUESTIONS));
+  state.invoices = [];
   parseCSVContent(SAMPLE_CSV_TEXT);
   renderMaterialsTable();
   renderQualityTable();
+  renderInvoiceList();
   recalculateAll();
 }
 
@@ -2632,7 +2909,10 @@ function keepOnlyCurrentMonthSchedule() {
 }
 
 function getCompetenceFieldValues() {
-  const excludedIds = new Set(['csv-file-input', 'mat-search', 'filter-emp-select', 'pdf-doc-type', 'employee-name-input']);
+  const excludedIds = new Set([
+    'csv-file-input', 'mat-search', 'filter-emp-select', 'pdf-doc-type', 'employee-name-input',
+    'invoice-image-input', 'invoice-ocr-text', 'invoice-import-status', 'invoice-list-body'
+  ]);
   const values = {};
   document.querySelectorAll('input[id], select[id], textarea[id]').forEach((field) => {
     if (!excludedIds.has(field.id) && !field.readOnly) values[field.id] = field.value;
@@ -2661,15 +2941,15 @@ function renderCompetenceArchive() {
 }
 
 function saveCompetence() {
-  if (restoringCompetence) return;
+  if (restoringCompetence) return false;
   const label = document.getElementById('cfg-mes').value.trim();
   if (!label) {
     document.getElementById('storage-status').textContent = 'Informe o mês de referência antes de salvar.';
-    return;
+    return false;
   }
   if (!getCurrentCompetenceMonth()) {
     document.getElementById('storage-status').textContent = 'Use o formato Mês/AAAA para salvar a competência.';
-    return;
+    return false;
   }
   const key = competenceKey(label);
   competenceArchive[key] = {
@@ -2688,6 +2968,7 @@ function saveCompetence() {
       `Salvo automaticamente neste navegador • ${new Date(competenceArchive[key].updatedAt).toLocaleString('pt-BR')}`;
     storageNoticeShown = false;
     renderCompetenceArchive();
+    return true;
   } catch (error) {
     document.getElementById('storage-status').textContent = 'Não foi possível salvar neste navegador. Exporte o backup JSON para não perder os dados.';
     console.error('Falha ao salvar a competência no armazenamento local:', error);
@@ -2695,6 +2976,7 @@ function saveCompetence() {
       alert('Não foi possível salvar os dados neste navegador. Exporte o backup JSON e verifique o espaço disponível.');
       storageNoticeShown = true;
     }
+    return false;
   }
 }
 
@@ -2716,10 +2998,12 @@ function restoreCompetence(item) {
       materials: item.state.materials || JSON.parse(JSON.stringify(INITIAL_MATERIALS)),
       quality: item.state.quality || JSON.parse(JSON.stringify(QUALITY_QUESTIONS)),
       scheduleRecords: currentScheduleRecords,
+      invoices: item.state.invoices || [],
       summary: {}
     };
     renderMaterialsTable();
     renderQualityTable();
+    renderInvoiceList();
     populateEmployeeFilter();
     recalculateAll();
     renderJornadaTables();
@@ -2801,8 +3085,10 @@ function startNextCompetence() {
   }));
   state.quality = JSON.parse(JSON.stringify(QUALITY_QUESTIONS));
   state.scheduleRecords = [];
+  state.invoices = [];
   renderMaterialsTable();
   renderQualityTable();
+  renderInvoiceList();
   populateEmployeeFilter();
   recalculateAll();
   renderJornadaTables();
