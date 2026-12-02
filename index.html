@@ -734,7 +734,7 @@
       <div class="table-wrap" style="margin-top:1rem;">
         <table>
           <thead>
-            <tr><th>NF-e</th><th>Emissão</th><th>Emitente</th><th>Destinatário</th><th class="num">Total (R$)</th><th>Competência</th><th>Itens MAT.UTEN</th></tr>
+            <tr><th>NF-e</th><th>Emissão</th><th>Emitente</th><th>Destinatário</th><th class="num">Total (R$)</th><th>Competência</th><th>Itens MAT.UTEN</th><th>Ações</th></tr>
           </thead>
           <tbody id="invoice-list-body"></tbody>
         </table>
@@ -2115,12 +2115,21 @@ function renderInvoiceList() {
       if (index === 4) cell.className = 'num';
       row.appendChild(cell);
     });
+    const actionsCell = document.createElement('td');
+    const deleteButton = document.createElement('button');
+    deleteButton.type = 'button';
+    deleteButton.className = 'btn btn-outline btn-sm';
+    deleteButton.textContent = 'Excluir';
+    deleteButton.setAttribute('aria-label', `Excluir NF-e ${invoice.number}`);
+    deleteButton.addEventListener('click', () => deleteImportedInvoice(invoice.id));
+    actionsCell.appendChild(deleteButton);
+    row.appendChild(actionsCell);
     tbody.appendChild(row);
   });
   if (!(state.invoices || []).length) {
     const row = document.createElement('tr');
     const cell = document.createElement('td');
-    cell.colSpan = 7;
+    cell.colSpan = 8;
     cell.textContent = 'Nenhuma nota fiscal importada nesta competência.';
     cell.style.color = 'var(--muted)';
     row.appendChild(cell);
@@ -2213,6 +2222,53 @@ function addInvoiceItemsToMaterials(materials, items) {
     if (!material) throw new Error(`O item ${materialItem} não existe na tabela MAT.UTEN.`);
     material.qtdMes = Number(material.qtdMes || 0) + quantity;
   });
+}
+
+function removeInvoiceItemsFromMaterials(materials, items) {
+  const materialByItem = new Map(materials.map((material) => [Number(material.item), material]));
+  items.forEach(({ materialItem, quantity }) => {
+    const material = materialByItem.get(Number(materialItem));
+    if (!material) throw new Error(`O item ${materialItem} não existe na tabela MAT.UTEN.`);
+    material.qtdMes = Math.max(0, Number(material.qtdMes || 0) - Number(quantity));
+  });
+}
+
+function deleteImportedInvoice(invoiceId) {
+  const invoiceIndex = state.invoices.findIndex((invoice) => invoice.id === invoiceId);
+  if (invoiceIndex < 0) return;
+  const invoice = state.invoices[invoiceIndex];
+  const series = invoice.series ? `, série ${invoice.series}` : '';
+  if (!confirm(`Excluir a NF-e ${invoice.number}${series} da competência ${invoice.competence}? Os itens vinculados serão descontados da MAT.UTEN. Essa ação não pode ser desfeita.`)) return;
+
+  const previousState = JSON.parse(JSON.stringify(state));
+  const previousActiveKey = activeCompetenceKey;
+  const key = competenceKey(document.getElementById('cfg-mes').value.trim());
+  const previousCompetence = competenceArchive[key];
+  try {
+    if (Array.isArray(invoice.items) && invoice.items.length) {
+      removeInvoiceItemsFromMaterials(state.materials, invoice.items);
+    }
+  } catch (error) {
+    console.error('Não foi possível remover os itens da nota da MAT.UTEN:', error);
+    alert(`A nota não foi excluída: ${error.message}`);
+    return;
+  }
+  state.invoices.splice(invoiceIndex, 1);
+  if (!saveCompetence()) {
+    state = previousState;
+    if (previousCompetence) competenceArchive[key] = previousCompetence;
+    else delete competenceArchive[key];
+    activeCompetenceKey = previousActiveKey;
+    renderMaterialsTable();
+    renderInvoiceList();
+    recalculateAll();
+    return;
+  }
+  renderMaterialsTable();
+  renderInvoiceList();
+  recalculateAll();
+  document.getElementById('invoice-import-status').textContent =
+    `NF-e ${invoice.number} excluída; os itens vinculados foram removidos da MAT.UTEN.`;
 }
 
 function saveImportedInvoice() {
