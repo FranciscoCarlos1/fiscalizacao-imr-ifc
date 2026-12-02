@@ -717,11 +717,11 @@
             Somar os produtos informados às quantidades da MAT.UTEN nesta competência
           </label>
         </div>
-        <p style="font-size:0.78rem; color:var(--muted); margin-bottom:0.6rem;">Confira cada produto da nota, selecione o item correspondente no Anexo IX e informe a quantidade. As quantidades serão somadas somente após salvar; notas repetidas não são contabilizadas novamente.</p>
+        <p style="font-size:0.78rem; color:var(--muted); margin-bottom:0.6rem;">O sistema sugere automaticamente o item mais próximo da MAT.UTEN e a quantidade lida no OCR. Confira as sugestões e complete as quantidades não reconhecidas antes de salvar; notas repetidas não são contabilizadas novamente.</p>
         <div class="table-wrap">
           <table id="invoice-items-table">
             <thead>
-              <tr><th>Produto correspondente na MAT.UTEN</th><th class="num">Quantidade da nota</th><th>Ação</th></tr>
+              <tr><th>Produto reconhecido na nota</th><th>Vínculo sugerido na MAT.UTEN</th><th class="num">Quantidade da nota</th><th>Ação</th></tr>
             </thead>
             <tbody id="invoice-items-body"></tbody>
           </table>
@@ -2049,6 +2049,185 @@ function parseInvoiceText(text) {
   };
 }
 
+function normalizeInvoiceProductText(text) {
+  return String(text || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/\bALUA\b/g, 'AGUA')
+    .replace(/\bSANITARLA\b/g, 'SANITARIA')
+    .replace(/\bFUCALIPTO\b/g, 'EUCALIPTO')
+    .replace(/\bSPANADOR\b/g, 'ESPANADOR')
+    .replace(/\bSPAN[A-Z]{3,}\b/g, 'ESPANADOR')
+    .replace(/\bESPONIA\b/g, 'ESPONJA')
+    .replace(/\bIRA\b/g, 'FIBRA')
+    .replace(/\bGENAL\b/g, 'GERAL')
+    .replace(/\bLINPA\b/g, 'LIMPA')
+    .replace(/\bVIDROA\b/g, 'VIDROS')
+    .replace(/\bHCOLOR\b/g, 'BICOLOR')
+    .replace(/\bCHAD\b/g, 'CHAO')
+    .replace(/\bADYS\b/g, 'ADES')
+    .replace(/\bPASTILMA\b/g, 'PASTILHA')
+    .replace(/\bRULAU\b/g, 'ROLO')
+    .replace(/\bF[IT]\s+INT\b/g, 'PT INT')
+    .replace(/\bHANCO\b/g, 'BRANCO')
+    .replace(/[^A-Z0-9]+/g, ' ')
+    .trim();
+}
+
+function suggestInvoiceMaterial(description) {
+  const text = normalizeInvoiceProductText(description);
+  const match = (item) => ({ materialItem: item });
+
+  if (/\bAGUA SANITARIA\b|\bHIPOCLORITO\b/.test(text)) return match(1);
+  if (/\bEXTENSOR\b/.test(text)) return match(5);
+  if (/\bDESINF\b|\bEUCALIPTO\b/.test(text)) return match(6);
+  if (/\bESPANADOR\b/.test(text)) return match(18);
+  if (/\bFIBRA\b/.test(text) && /\bLIMP|\bABRAS|\bLIMPEZA\b/.test(text)) return match(16);
+  if (/\bESPONJA\b/.test(text) && !/\bFIBRA\b|\bACO\b/.test(text)) return match(17);
+  if (/\bLIMPA VIDRO|\bLIMP VIDRO/.test(text)) return match(21);
+  if (/\bLUVA\b/.test(text) && /\bLATEX\b/.test(text)) return match(23);
+  if (/\bPASTILHA\b/.test(text) || (/\bGEL\b/.test(text) && /\bSANITARIA\b/.test(text))) return match(27);
+  if (/\bPANO\b/.test(text) && /\bCHAO\b|\bLIMPEZA\b/.test(text)) {
+    const dimensions = text.match(/\b(\d{2,3})\s*X\s*(\d{2,3})\b/);
+    if (!dimensions) return match(32);
+    const [width, height] = dimensions.slice(1).map(Number);
+    const distanceToItem31 = Math.hypot(width - 68, height - 76);
+    const distanceToItem32 = Math.hypot(width - 40, height - 70);
+    return match(distanceToItem31 < distanceToItem32 ? 31 : 32);
+  }
+  if (/\bPAPEL HIGIENICO\b|\bPH\b/.test(text)) {
+    if (/\b10\s*X\s*30\b|\b30\s*M\b/.test(text)) return match(36);
+    return match(35);
+  }
+  if (/\bPAPEL TOALHA\b|\bPT INT\b|\bINTERFOLHA\b/.test(text)) return match(37);
+  if (/\bVASSOURA\b/.test(text) && /\bNYLON\b/.test(text)) {
+    if (/\bVASO\b/.test(text)) return match(51);
+    if (/\bSANITARIO\b|\bSUPORTE\b/.test(text)) return match(13);
+    return match(49);
+  }
+  return null;
+}
+
+function parseInvoiceRowQuantity(text) {
+  const unit = '(?:UN(?:ID)?|UND|GL|PC|CX|FD|PA|PAR)';
+  const amount = '(\\d{1,4}(?:[,.]\\d+)?)';
+  const price = '(?:\\d{1,3}(?:\\.\\d{3})*(?:,\\d{2})|\\d+(?:\\.\\d{2}))';
+  const patterns = [
+    new RegExp(`\\b${unit}\\s+${amount}\\s+${price}\\s+${price}\\b`, 'i'),
+    new RegExp(`\\b${amount}\\s+${unit}\\s+${price}\\s+${price}\\b`, 'i')
+  ];
+  for (const pattern of patterns) {
+    const quantity = String(text || '').match(pattern)?.[1];
+    if (quantity) {
+      const parsed = Number(quantity.replace(',', '.'));
+      if (Number.isFinite(parsed) && parsed > 0) return parsed;
+    }
+  }
+  return '';
+}
+
+function quantityNearInvoiceLine(ocrData, imageWidth, y) {
+  const words = (ocrData.words || [])
+    .filter((word) => {
+      const centerX = (word.bbox.x0 + word.bbox.x1) / 2;
+      const centerY = (word.bbox.y0 + word.bbox.y1) / 2;
+      return centerX >= imageWidth * 0.54 &&
+        centerX <= imageWidth * 0.60 &&
+        Math.abs(centerY - y) <= 12 &&
+        word.confidence >= 65 &&
+        /^\d+(?:[,.]\d+)?$/.test(word.text);
+    })
+    .sort((a, b) => Math.abs((a.bbox.y0 + a.bbox.y1) / 2 - y) -
+      Math.abs((b.bbox.y0 + b.bbox.y1) / 2 - y));
+  if (!words.length) return '';
+  const quantity = Number(words[0].text.replace(',', '.'));
+  return Number.isFinite(quantity) && quantity > 0 ? quantity : '';
+}
+
+async function recognizeInvoiceProducts(file, ocrData) {
+  const image = await createImageBitmap(file);
+  const recognizedLines = ocrData.lines || [];
+  const headingIndex = recognizedLines.findIndex((line) =>
+    /DADOS\s+DO\s+PRODUTO/i.test(normalizeInvoiceProductText(line.text))
+  );
+  const endIndex = headingIndex < 0 ? -1 : recognizedLines.findIndex((line, index) =>
+    index > headingIndex && /CALCULO\s+DO\s+ISSQN|DADOS\s+ADICIONAIS/.test(normalizeInvoiceProductText(line.text))
+  );
+  const tableTop = headingIndex >= 0
+    ? Math.max(0, recognizedLines[headingIndex].bbox.y1 - 2)
+    : image.height * 0.59;
+  const tableBottom = endIndex >= 0
+    ? Math.min(image.height, recognizedLines[endIndex].bbox.y0 - 18)
+    : image.height * 0.80;
+  const cropX = Math.round(image.width * 0.11);
+  const cropWidth = Math.round(image.width * 0.23);
+  const scale = 5;
+  const canvas = document.createElement('canvas');
+  canvas.width = cropWidth * scale;
+  canvas.height = Math.max(1, Math.round(tableBottom - tableTop)) * scale;
+  const context = canvas.getContext('2d');
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = 'high';
+  context.drawImage(
+    image,
+    cropX,
+    tableTop,
+    cropWidth,
+    tableBottom - tableTop,
+    0,
+    0,
+    canvas.width,
+    canvas.height
+  );
+  const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+  for (let index = 0; index < pixels.data.length; index += 4) {
+    const gray = 0.299 * pixels.data[index] +
+      0.587 * pixels.data[index + 1] +
+      0.114 * pixels.data[index + 2];
+    const value = gray < 185 ? 0 : 255;
+    pixels.data[index] = value;
+    pixels.data[index + 1] = value;
+    pixels.data[index + 2] = value;
+  }
+  context.putImageData(pixels, 0, 0);
+
+  const { data: productOcrData } = await Tesseract.recognize(canvas, 'eng', {
+    logger: (progress) => {
+      if (progress.status === 'recognizing text') {
+        document.getElementById('invoice-import-status').textContent =
+          `Lendo a tabela de produtos: ${Math.round(progress.progress * 100)}%`;
+      }
+    },
+    tessedit_pageseg_mode: '6',
+    preserve_interword_spaces: '1'
+  });
+  const productLines = productOcrData.lines
+    .map((line) => ({
+      description: line.text.trim(),
+      y: tableTop + (line.bbox.y0 + line.bbox.y1) / (2 * scale)
+    }))
+    .filter(({ description }) =>
+      description.length >= 5 &&
+      !/DESCRIC|CODIGO|QUANT|VALOR|UNID|DADOS DO PRODUTO/i.test(description)
+    );
+
+  return productLines.map(({ description, y }) => {
+    const sourceLine = recognizedLines
+      .filter((line) => Math.abs((line.bbox.y0 + line.bbox.y1) / 2 - y) <= 12)
+      .sort((a, b) => Math.abs((a.bbox.y0 + a.bbox.y1) / 2 - y) -
+        Math.abs((b.bbox.y0 + b.bbox.y1) / 2 - y))[0];
+    const quantity = parseInvoiceRowQuantity(sourceLine?.text) ||
+      quantityNearInvoiceLine(ocrData, image.width, y);
+    const suggestion = suggestInvoiceMaterial(description);
+    return {
+      description,
+      materialItem: suggestion?.materialItem || '',
+      quantity
+    };
+  });
+}
+
 async function handleInvoiceImageUpload(event) {
   const file = event.target.files[0];
   if (!file) return;
@@ -2066,13 +2245,14 @@ async function handleInvoiceImageUpload(event) {
   const status = document.getElementById('invoice-import-status');
   status.textContent = 'Lendo a foto no navegador...';
   try {
-    const { data: { text } } = await Tesseract.recognize(file, 'por', {
+    const { data: invoiceOcrData } = await Tesseract.recognize(file, 'por', {
       logger: (progress) => {
         if (progress.status === 'recognizing text') {
           status.textContent = `Reconhecendo texto da nota: ${Math.round(progress.progress * 100)}%`;
         }
       }
     });
+    const text = invoiceOcrData.text;
     const parsed = parseInvoiceText(text);
     document.getElementById('invoice-number').value = parsed.number;
     document.getElementById('invoice-series').value = parsed.series;
@@ -2084,8 +2264,16 @@ async function handleInvoiceImageUpload(event) {
     document.getElementById('invoice-discount').value = parsed.discount;
     document.getElementById('invoice-ocr-text').textContent = text;
     document.getElementById('invoice-ocr-details').style.display = 'block';
-    renderInvoiceItemRows();
-    status.textContent = 'Reconhecimento concluído. Revise e corrija os campos antes de salvar.';
+    status.textContent = 'Localizando produtos e quantidades na tabela da nota...';
+    const invoiceItems = await recognizeInvoiceProducts(file, invoiceOcrData);
+    renderInvoiceItemRows(invoiceItems);
+    const matchedItems = invoiceItems.filter((item) => item.materialItem).length;
+    const recognizedQuantities = invoiceItems.filter((item) => item.quantity !== '').length;
+    const missingQuantities = invoiceItems.length - recognizedQuantities;
+    const unmatchedItems = invoiceItems.length - matchedItems;
+    status.textContent = invoiceItems.length
+      ? `${invoiceItems.length} produto(s) detectado(s); ${matchedItems} vínculo(s) sugerido(s), ${unmatchedItems} produto(s) para vincular e ${missingQuantities} quantidade(s) para conferir.`
+      : 'Reconhecimento concluído, mas os produtos não puderam ser identificados. Confira o texto e preencha os itens manualmente.';
   } catch (error) {
     console.error('Não foi possível reconhecer a nota fiscal:', error);
     status.textContent = 'Não foi possível reconhecer a imagem. Preencha os campos manualmente e tente salvar.';
@@ -2141,6 +2329,12 @@ function addInvoiceItemRow(item = {}) {
   const tbody = document.getElementById('invoice-items-body');
   if (!tbody) return;
   const row = document.createElement('tr');
+  const descriptionCell = document.createElement('td');
+  descriptionCell.textContent = item.description || 'Selecione um produto da nota';
+  descriptionCell.style.minWidth = '220px';
+  if (!item.description) descriptionCell.style.color = 'var(--muted)';
+  row.appendChild(descriptionCell);
+
   const productCell = document.createElement('td');
   const productSelect = document.createElement('select');
   productSelect.className = 'invoice-material-select';
@@ -2156,6 +2350,10 @@ function addInvoiceItemRow(item = {}) {
     productSelect.appendChild(option);
   });
   if (item.materialItem) productSelect.value = String(item.materialItem);
+  if (item.description && !item.materialItem) {
+    productSelect.style.borderColor = 'var(--warn)';
+    productSelect.title = 'Vínculo não reconhecido automaticamente; selecione o item correto.';
+  }
   productCell.appendChild(productSelect);
 
   const quantityCell = document.createElement('td');
@@ -2164,10 +2362,15 @@ function addInvoiceItemRow(item = {}) {
   quantityInput.type = 'number';
   quantityInput.min = '0';
   quantityInput.step = '0.01';
-  quantityInput.value = item.quantity === undefined ? '' : String(item.quantity);
+  quantityInput.value = item.quantity === undefined || item.quantity === '' ? '' : String(item.quantity);
   quantityInput.placeholder = '0';
   quantityInput.setAttribute('aria-label', 'Quantidade da nota');
   quantityInput.style.width = '125px';
+  if (item.description && (item.quantity === undefined || item.quantity === '')) {
+    quantityInput.style.borderColor = 'var(--warn)';
+    quantityInput.placeholder = 'Conferir';
+    quantityInput.title = 'Quantidade não reconhecida pelo OCR; confira a nota.';
+  }
   quantityCell.appendChild(quantityInput);
 
   const actionCell = document.createElement('td');
