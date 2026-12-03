@@ -1586,8 +1586,6 @@ async function initializeStorage() {
     if (error) throw error;
     if (data.session?.user) {
       await loadSharedApplication(data.session.user);
-    } else {
-      setAuthStatus('Entre com a conta criada ou convidada no Supabase.');
     }
   } catch (error) {
     console.error('Não foi possível verificar a sessão do Supabase:', error);
