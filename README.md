@@ -20,6 +20,8 @@ O sistema pode compartilhar os dados entre usuários por meio do Supabase. Para 
 
 As políticas de segurança da tabela permitem leitura e edição somente a usuários autenticados. O navegador também mantém armazenamento local e o **Backup JSON** continua disponível. Se dois usuários editarem simultaneamente, o sistema bloqueia uma gravação conflitante em vez de sobrescrever silenciosamente os dados; nesse caso, recarregue a página para buscar a versão do servidor.
 
+Para redefinir a senha, informe seu e-mail na tela de login e clique em **Esqueci minha senha**. Abra o link recebido por e-mail, crie e confirme a nova senha; o link retorna ao endereço publicado no GitHub Pages.
+
 Os dados da competência são salvos automaticamente. Para iniciar outro mês, use **Encerrar mês e iniciar próximo**: a competência atual permanece no histórico, a nova começa com a jornada em branco e os materiais recebem as quantidades mensais estimadas (quantidade anual ÷ 12) do Anexo IX, que podem ser ajustadas para as entregas reais. A importação de CSV/Excel mantém somente registros datados no mês selecionado. O preenchimento manual cria linhas pendentes para cada funcionária ativa em todos os dias do mês; elas não contam como faltas até que os minutos trabalhados sejam informados. Use o seletor de competências para consultar meses anteriores e gerar novamente seus relatórios.
 
 O cadastro da aba **Funcionárias** é compartilhado entre competências. Arquivar uma funcionária impede que seja incluída em novos preenchimentos manuais, sem apagar seus registros e relatórios anteriores; é possível reativá-la posteriormente.

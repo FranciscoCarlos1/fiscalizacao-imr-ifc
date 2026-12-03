@@ -384,6 +384,20 @@
       </div>
       <button id="login-submit" class="btn btn-primary" type="submit">Entrar</button>
     </form>
+    <button id="forgot-password-button" class="btn btn-outline btn-sm" type="button">Esqueci minha senha</button>
+    <form id="password-recovery-form" class="form-grid" hidden>
+      <h2 style="font-size:1rem;">Criar nova senha</h2>
+      <div class="field">
+        <label for="new-password">Nova senha</label>
+        <input id="new-password" type="password" autocomplete="new-password" minlength="6" required>
+      </div>
+      <div class="field">
+        <label for="confirm-new-password">Confirme a nova senha</label>
+        <input id="confirm-new-password" type="password" autocomplete="new-password" minlength="6" required>
+      </div>
+      <button id="password-recovery-submit" class="btn btn-primary" type="submit">Salvar nova senha</button>
+      <button id="cancel-password-recovery" class="btn btn-outline btn-sm" type="button">Voltar para entrar</button>
+    </form>
     <p id="auth-status" role="status" aria-live="polite"></p>
     <button id="auth-signout-button" class="btn btn-outline btn-sm" type="button" onclick="signOutSharedUser()" hidden>Sair da conta</button>
   </div>
@@ -1325,6 +1339,9 @@ let sharedSaveTimeout = null;
 let sharedSaveBlocked = false;
 let sharedLoadPromise = null;
 let applicationListenersAttached = false;
+let passwordRecoveryMode =
+  new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery' ||
+  new URLSearchParams(window.location.search).get('type') === 'recovery';
 
 function setAuthStatus(message, isError = false) {
   const status = document.getElementById('auth-status');
@@ -1344,6 +1361,23 @@ function showAuthScreen(user = null) {
   document.querySelector('main').hidden = true;
   document.getElementById('auth-screen').hidden = false;
   document.getElementById('auth-signout-button').hidden = !user;
+}
+
+function showLoginForm() {
+  passwordRecoveryMode = false;
+  document.getElementById('login-form').hidden = false;
+  document.getElementById('forgot-password-button').hidden = false;
+  document.getElementById('password-recovery-form').hidden = true;
+}
+
+function showPasswordRecoveryForm() {
+  passwordRecoveryMode = true;
+  showAuthScreen();
+  document.getElementById('login-form').hidden = true;
+  document.getElementById('forgot-password-button').hidden = true;
+  document.getElementById('password-recovery-form').hidden = false;
+  document.getElementById('new-password').focus();
+  setAuthStatus('Digite e confirme sua nova senha.');
 }
 
 function showApplication() {
@@ -1529,6 +1563,72 @@ async function signOutSharedUser() {
 
 async function initializeStorage() {
   const loginForm = document.getElementById('login-form');
+  const recoveryForm = document.getElementById('password-recovery-form');
+  const forgotPasswordButton = document.getElementById('forgot-password-button');
+
+  forgotPasswordButton.addEventListener('click', async () => {
+    const emailInput = document.getElementById('login-email');
+    if (!emailInput.reportValidity()) return;
+
+    forgotPasswordButton.disabled = true;
+    setAuthStatus('Enviando link de redefinição...');
+    try {
+      if (!supabaseClient) throw new Error('O serviço de autenticação não está disponível.');
+      const { error } = await supabaseClient.auth.resetPasswordForEmail(emailInput.value.trim(), {
+        redirectTo: `${window.location.origin}${window.location.pathname}`
+      });
+      if (error) throw error;
+      setAuthStatus('Se esse e-mail estiver cadastrado, você receberá um link para redefinir a senha. Verifique sua caixa de entrada e o spam.');
+    } catch (error) {
+      console.error('Falha ao solicitar redefinição de senha:', error);
+      setAuthStatus(error.message || 'Não foi possível enviar o link de redefinição.', true);
+    } finally {
+      forgotPasswordButton.disabled = false;
+    }
+  });
+
+  recoveryForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const password = document.getElementById('new-password').value;
+    const confirmation = document.getElementById('confirm-new-password').value;
+    if (password !== confirmation) {
+      setAuthStatus('As senhas não coincidem.', true);
+      return;
+    }
+
+    const submit = document.getElementById('password-recovery-submit');
+    submit.disabled = true;
+    setAuthStatus('Atualizando sua senha...');
+    try {
+      if (!supabaseClient) throw new Error('O serviço de autenticação não está disponível.');
+      const { data, error } = await supabaseClient.auth.updateUser({ password });
+      if (error) throw error;
+      if (!data.user) throw new Error('Não foi possível confirmar a atualização da senha.');
+      passwordRecoveryMode = false;
+      recoveryForm.reset();
+      await loadSharedApplication(data.user);
+    } catch (error) {
+      console.error('Falha ao redefinir a senha:', error);
+      setAuthStatus(error.message || 'Não foi possível atualizar a senha.', true);
+    } finally {
+      submit.disabled = false;
+    }
+  });
+
+  document.getElementById('cancel-password-recovery').addEventListener('click', async () => {
+    if (supabaseClient) {
+      const { error } = await supabaseClient.auth.signOut();
+      if (error) {
+        console.error('Não foi possível cancelar a redefinição de senha:', error);
+        setAuthStatus(`Não foi possível voltar ao login: ${error.message}`, true);
+        return;
+      }
+    }
+    recoveryForm.reset();
+    showLoginForm();
+    setAuthStatus('');
+  });
+
   loginForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     const submit = document.getElementById('login-submit');
@@ -1569,8 +1669,11 @@ async function initializeStorage() {
       sharedSaveBlocked = false;
       sharedUser = null;
       showAuthScreen();
+      showLoginForm();
       setAuthStatus('Sessão encerrada.');
-    } else if (session?.user) {
+    } else if (event === 'PASSWORD_RECOVERY') {
+      showPasswordRecoveryForm();
+    } else if (session?.user && !passwordRecoveryMode) {
       window.setTimeout(() => {
         loadSharedApplication(session.user).catch((error) => {
           console.error('Não foi possível carregar os dados compartilhados:', error);
@@ -1585,7 +1688,11 @@ async function initializeStorage() {
     const { data, error } = await supabaseClient.auth.getSession();
     if (error) throw error;
     if (data.session?.user) {
-      await loadSharedApplication(data.session.user);
+      if (passwordRecoveryMode) {
+        showPasswordRecoveryForm();
+      } else {
+        await loadSharedApplication(data.session.user);
+      }
     }
   } catch (error) {
     console.error('Não foi possível verificar a sessão do Supabase:', error);
