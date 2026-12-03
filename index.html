@@ -111,9 +111,9 @@
     nav.tabs a {
       color: rgba(255,255,255,0.82);
       text-decoration: none;
-      font-size: 0.84rem;
+      font-size: 0.75rem;
       font-weight: 600;
-      padding: 0.65rem 1rem;
+      padding: 0.65rem 0.45rem;
       border-bottom: 3px solid transparent;
       white-space: nowrap;
       transition: all 0.2s;
@@ -132,6 +132,13 @@
       border-bottom: 3px solid #7ee787;
       border-radius: 6px 6px 0 0;
       font-weight: 700;
+    }
+    @media (max-width: 1360px) and (min-width: 769px) {
+      nav.tabs a {
+        font-size: 0.66rem;
+        padding-left: 0.3rem;
+        padding-right: 0.3rem;
+      }
     }
 
     main {
