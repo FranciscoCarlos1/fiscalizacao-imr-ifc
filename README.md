@@ -9,13 +9,22 @@ Aplicação web estática (100% client-side, pronta para hospedagem gratuita no 
 4. **Instrumento de Medição de Resultado (IMR):** Calcula os 5 indicadores (EPIs/Uniformes, Tempo de Resposta, Pagamento de Salários, Falta de Materiais e a Planilha de Avaliação da Qualidade com 21 quesitos), determinando o Fator de Ajuste e o **Valor Líquido Autorizado para Emissão da Nota Fiscal**.
 5. **Exportação em PDF Oficial:** Gera o pacote completo ou documentos individuais (IMR, Cálculo Mensal de Jornada por Funcionária e Demonstrativo de Conferência de NF) no layout oficial A4.
 
-## Histórico mensal e armazenamento
+## Dados compartilhados e armazenamento
 
-Os dados da competência são salvos automaticamente no armazenamento local do navegador usado para acessar o sistema. Para iniciar outro mês, use **Encerrar mês e iniciar próximo**: a competência atual permanece no histórico, a nova começa com a jornada em branco e os materiais recebem as quantidades mensais estimadas (quantidade anual ÷ 12) do Anexo IX, que podem ser ajustadas para as entregas reais. A importação de CSV/Excel mantém somente registros datados no mês selecionado. O preenchimento manual cria linhas pendentes para cada funcionária ativa em todos os dias do mês; elas não contam como faltas até que os minutos trabalhados sejam informados. Use o seletor de competências para consultar meses anteriores e gerar novamente seus relatórios.
+O sistema pode compartilhar os dados entre usuários por meio do Supabase. Para ativar a integração neste projeto:
 
-O cadastro da aba **Funcionárias** é compartilhado entre competências e salvo no navegador. Arquivar uma funcionária impede que seja incluída em novos preenchimentos manuais, sem apagar seus registros e relatórios anteriores; é possível reativá-la posteriormente.
+1. No Supabase, abra **SQL Editor**, execute o conteúdo de [`supabase-setup.sql`](./supabase-setup.sql) e confirme que a tabela `sgf_imr_shared_state` foi criada.
+2. A URL e a chave **publishable** do projeto estão configuradas no `index.html`. Se gerar uma nova chave, atualize `SUPABASE_PUBLISHABLE_KEY` no arquivo. Nunca use nem publique a chave `service_role` ou outra chave secreta.
+3. Em **Authentication → Settings**, desative o cadastro público de usuários. Em **Authentication → Users**, crie ou convide somente as pessoas autorizadas. Qualquer usuário autenticado terá permissão para consultar e editar os dados compartilhados.
+4. Antes do primeiro acesso, exporte um **Backup JSON**. O primeiro usuário autenticado que abrir o sistema inicializa a tabela com os dados locais daquele navegador. Depois disso, o Supabase passa a ser a fonte compartilhada; dados locais de outros navegadores não são mesclados automaticamente.
 
-Esse armazenamento fica apenas no navegador e no dispositivo atuais; limpar os dados do navegador ou trocar de dispositivo pode removê-lo. Exporte regularmente o **Backup JSON** para manter uma cópia externa. Os PDFs continuam sendo gerados na aba de relatórios para a competência carregada.
+As políticas de segurança da tabela permitem leitura e edição somente a usuários autenticados. O navegador também mantém armazenamento local e o **Backup JSON** continua disponível. Se dois usuários editarem simultaneamente, o sistema bloqueia uma gravação conflitante em vez de sobrescrever silenciosamente os dados; nesse caso, recarregue a página para buscar a versão do servidor.
+
+Os dados da competência são salvos automaticamente. Para iniciar outro mês, use **Encerrar mês e iniciar próximo**: a competência atual permanece no histórico, a nova começa com a jornada em branco e os materiais recebem as quantidades mensais estimadas (quantidade anual ÷ 12) do Anexo IX, que podem ser ajustadas para as entregas reais. A importação de CSV/Excel mantém somente registros datados no mês selecionado. O preenchimento manual cria linhas pendentes para cada funcionária ativa em todos os dias do mês; elas não contam como faltas até que os minutos trabalhados sejam informados. Use o seletor de competências para consultar meses anteriores e gerar novamente seus relatórios.
+
+O cadastro da aba **Funcionárias** é compartilhado entre competências. Arquivar uma funcionária impede que seja incluída em novos preenchimentos manuais, sem apagar seus registros e relatórios anteriores; é possível reativá-la posteriormente.
+
+O armazenamento local fica no navegador e no dispositivo atuais; limpar os dados do navegador pode removê-lo. Exporte regularmente o **Backup JSON** para manter uma cópia externa. Os PDFs continuam sendo gerados na aba de relatórios para a competência carregada.
 
 Na aba de relatórios, selecione **Relatório Mensal de Entrega de Materiais** para exportar os 51 itens, inclusive os sem entrega, com quantidade fracionária, valor unitário, total por item e total do mês. A jornada identifica feriados nacionais e os feriados locais configurados para São Bento do Sul (aniversário municipal em 23/09 e Corpus Christi); dias sem ponto nesses feriados não geram glosa, mas jornadas registradas são apuradas normalmente.
 

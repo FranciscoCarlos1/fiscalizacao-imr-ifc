@@ -11,6 +11,7 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --ifc-green: #195128;
@@ -351,11 +352,44 @@
       #pdf-printable-area { position: absolute; left: 0; top: 0; width: 100%; }
       .pdf-page { box-shadow: none; margin: 0; width: 100%; }
     }
+    #auth-screen {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 1rem;
+    }
+    #login-form { display: flex; flex-direction: column; gap: 0.75rem; }
+    #auth-screen[hidden], header[hidden], main[hidden] { display: none; }
+    #auth-card { width: min(100%, 440px); }
+    #auth-status { min-height: 1.25rem; margin: 0.75rem 0; color: var(--muted); font-size: 0.82rem; }
+    #auth-status.error { color: var(--danger); }
   </style>
 </head>
 <body>
 
-<header>
+<section id="auth-screen" hidden>
+  <div id="auth-card" class="card">
+    <h1 style="font-size:1.2rem; margin-bottom:0.5rem;">SGF-IMR • Acesso compartilhado</h1>
+    <p style="font-size:0.86rem; color:var(--muted); margin-bottom:1rem;">
+      Entre com sua conta autorizada para consultar e atualizar os dados compartilhados.
+    </p>
+    <form id="login-form" class="form-grid">
+      <div class="field">
+        <label for="login-email">E-mail</label>
+        <input id="login-email" type="email" autocomplete="username" required>
+      </div>
+      <div class="field">
+        <label for="login-password">Senha</label>
+        <input id="login-password" type="password" autocomplete="current-password" required>
+      </div>
+      <button id="login-submit" class="btn btn-primary" type="submit">Entrar</button>
+    </form>
+    <p id="auth-status" role="status" aria-live="polite"></p>
+    <button id="auth-signout-button" class="btn btn-outline btn-sm" type="button" onclick="signOutSharedUser()" hidden>Sair da conta</button>
+  </div>
+</section>
+
+<header hidden>
   <div class="header-top">
     <div class="brand">
       <div class="brand-badge" aria-hidden="true">
@@ -370,6 +404,8 @@
     </div>
     <div class="header-actions">
       <span class="pill-ref" id="header-ref-badge">Ref: Novembro/2026 (8 dias)</span>
+      <span class="pill-ref" id="shared-user-badge" hidden></span>
+      <button id="header-signout-button" class="btn btn-secondary btn-sm" type="button" onclick="signOutSharedUser()" hidden>Sair</button>
       <button class="btn btn-secondary btn-sm" onclick="resetToNov2026Defaults()" title="Restaurar os dados de exemplo de Novembro/2026">↺ Exemplo Nov/26</button>
       <button class="btn btn-primary btn-sm" onclick="navigateTo('relatorios')">📄 Gerar PDFs & Conferência NF</button>
     </div>
@@ -386,7 +422,7 @@
   </nav>
 </header>
 
-<main>
+<main hidden>
   <!-- KPI BAR GLOBAL (sempre sincronizada) -->
   <section class="kpi-grid">
     <div class="kpi-card">
@@ -466,7 +502,7 @@
             <button class="btn btn-primary btn-sm" onclick="startNextCompetence()">➜ Encerrar mês e iniciar próximo</button>
           </div>
         </div>
-        <p style="font-size:0.78rem; color:var(--muted);">Cada mês fica guardado separadamente neste navegador. Para usar em outro computador ou manter uma cópia externa, exporte o backup JSON.</p>
+        <p style="font-size:0.78rem; color:var(--muted);">Com o Supabase configurado, as competências, o cadastro de funcionárias e o Anexo IX são compartilhados entre usuários autenticados. O armazenamento local e o Backup JSON continuam como cópias de contingência.</p>
       </div>
       <div class="form-grid">
         <div class="field">
@@ -1255,6 +1291,9 @@ let state = {
 const COMPETENCE_STORAGE_KEY = 'sgf-imr-ifc-competences-v1';
 const ANEXO_IX_STORAGE_KEY = 'sgf-imr-ifc-anexo-ix-v1';
 const EMPLOYEE_STORAGE_KEY = 'sgf-imr-ifc-employees-v1';
+const SUPABASE_URL = 'https://boblosvyacmavhayerre.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable__1vHWG9AxopFSMqAM2jbpA_szCcEOiW';
+const SHARED_STATE_TABLE = 'sgf_imr_shared_state';
 const INVOICE_STAGING_FIELD_IDS = new Set([
   'invoice-competence', 'invoice-image-input', 'invoice-number', 'invoice-series',
   'invoice-issue-date', 'invoice-emitter', 'invoice-recipient', 'invoice-total',
@@ -1276,6 +1315,285 @@ let activeCompetenceKey = '';
 let restoringCompetence = false;
 let storageNoticeShown = false;
 let saveInputTimeout;
+let supabaseClient = null;
+let sharedUser = null;
+let sharedStateReady = false;
+let sharedUpdatedAt = null;
+let sharedSaveQueue = Promise.resolve();
+let sharedSaveRevision = 0;
+let sharedSaveTimeout = null;
+let sharedSaveBlocked = false;
+let sharedLoadPromise = null;
+let applicationListenersAttached = false;
+
+function setAuthStatus(message, isError = false) {
+  const status = document.getElementById('auth-status');
+  status.textContent = message;
+  status.classList.toggle('error', isError);
+}
+
+function setStorageStatus(message, isError = false) {
+  const status = document.getElementById('storage-status');
+  if (!status) return;
+  status.textContent = message;
+  status.style.color = isError ? 'var(--danger)' : 'var(--muted)';
+}
+
+function showAuthScreen(user = null) {
+  document.querySelector('header').hidden = true;
+  document.querySelector('main').hidden = true;
+  document.getElementById('auth-screen').hidden = false;
+  document.getElementById('auth-signout-button').hidden = !user;
+}
+
+function showApplication() {
+  document.getElementById('auth-screen').hidden = true;
+  document.querySelector('header').hidden = false;
+  document.querySelector('main').hidden = false;
+  const online = Boolean(supabaseClient && sharedUser);
+  document.getElementById('shared-user-badge').hidden = !online;
+  document.getElementById('header-signout-button').hidden = !online;
+  document.getElementById('shared-user-badge').textContent = online ? sharedUser.email : '';
+}
+
+function getSharedSnapshot() {
+  return JSON.parse(JSON.stringify({
+    schemaVersion: 1,
+    activeCompetenceKey,
+    competences: competenceArchive,
+    employees: employeeRegistry,
+    anexoIXWorkbook: anexoIXSheets.length
+      ? { sourceName: anexoIXSourceName, sheets: anexoIXSheets }
+      : null
+  }));
+}
+
+function applySharedSnapshot(snapshot) {
+  if (!snapshot || snapshot.schemaVersion !== 1 ||
+      !snapshot.competences || typeof snapshot.competences !== 'object' ||
+      !Array.isArray(snapshot.employees)) {
+    throw new Error('Os dados compartilhados estão inválidos ou usam uma versão não suportada.');
+  }
+  localStorage.setItem(COMPETENCE_STORAGE_KEY, JSON.stringify({
+    activeCompetenceKey: snapshot.activeCompetenceKey || '',
+    competences: snapshot.competences
+  }));
+  localStorage.setItem(EMPLOYEE_STORAGE_KEY, JSON.stringify(snapshot.employees));
+  if (snapshot.anexoIXWorkbook) {
+    localStorage.setItem(ANEXO_IX_STORAGE_KEY, JSON.stringify(snapshot.anexoIXWorkbook));
+  } else {
+    localStorage.removeItem(ANEXO_IX_STORAGE_KEY);
+  }
+  initializeLocalApplication();
+}
+
+async function fetchSharedRow() {
+  const { data, error } = await supabaseClient
+    .from(SHARED_STATE_TABLE)
+    .select('payload, updated_at')
+    .eq('id', 'global')
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+async function loadSharedApplication(user) {
+  if (sharedLoadPromise) return sharedLoadPromise;
+  if (sharedStateReady && sharedUser?.id === user.id) return;
+
+  sharedUser = user;
+  showAuthScreen(user);
+  setAuthStatus('Carregando os dados compartilhados...');
+  sharedLoadPromise = (async () => {
+    const row = await fetchSharedRow();
+    if (row) {
+      applySharedSnapshot(row.payload);
+      sharedUpdatedAt = row.updated_at;
+    } else {
+      initializeLocalApplication();
+      const { data, error } = await supabaseClient
+        .from(SHARED_STATE_TABLE)
+        .insert({
+          id: 'global',
+          payload: getSharedSnapshot(),
+          updated_by: user.id
+        })
+        .select('updated_at')
+        .single();
+      if (error?.code === '23505') {
+        const concurrentRow = await fetchSharedRow();
+        if (!concurrentRow) throw error;
+        applySharedSnapshot(concurrentRow.payload);
+        sharedUpdatedAt = concurrentRow.updated_at;
+      } else if (error) {
+        throw error;
+      } else {
+        sharedUpdatedAt = data.updated_at;
+      }
+    }
+
+    sharedSaveBlocked = false;
+    sharedStateReady = true;
+    showApplication();
+    setStorageStatus(`Dados sincronizados com o Supabase • ${new Date().toLocaleString('pt-BR')}`);
+  })();
+
+  try {
+    await sharedLoadPromise;
+  } finally {
+    sharedLoadPromise = null;
+  }
+}
+
+function queueSharedStateSave() {
+  if (!sharedStateReady) return false;
+  if (sharedSaveBlocked) {
+    setStorageStatus('Há alterações de outra pessoa. Recarregue a página para evitar sobrescrever os dados.', true);
+    return true;
+  }
+
+  const revision = ++sharedSaveRevision;
+  clearTimeout(sharedSaveTimeout);
+  setStorageStatus('Salvo neste navegador • sincronizando com o Supabase...');
+  sharedSaveTimeout = window.setTimeout(() => {
+    sharedSaveTimeout = null;
+    const snapshot = getSharedSnapshot();
+    sharedSaveQueue = sharedSaveQueue.then(async () => {
+      if (sharedSaveBlocked || !sharedStateReady || !sharedUser) return;
+      if (revision !== sharedSaveRevision) return;
+      const { data, error } = await supabaseClient
+        .from(SHARED_STATE_TABLE)
+        .update({
+          payload: snapshot,
+          updated_by: sharedUser.id
+        })
+        .eq('id', 'global')
+        .eq('updated_at', sharedUpdatedAt)
+        .select('updated_at')
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) {
+        sharedSaveBlocked = true;
+        setStorageStatus('Outra pessoa atualizou os dados. Recarregue a página; as alterações locais ainda não foram sincronizadas.', true);
+        return;
+      }
+      sharedUpdatedAt = data.updated_at;
+      if (revision === sharedSaveRevision) {
+        setStorageStatus(`Dados sincronizados com o Supabase • ${new Date().toLocaleString('pt-BR')}`);
+      }
+    }).catch((error) => {
+      console.error('Falha ao sincronizar dados com o Supabase:', error);
+      setStorageStatus(`Falha na sincronização com o Supabase: ${error.message || 'erro desconhecido'}. Os dados locais foram mantidos.`, true);
+    });
+  }, 450);
+  return true;
+}
+
+async function signOutSharedUser() {
+  if (!supabaseClient) return;
+  if (sharedSaveTimeout) {
+    clearTimeout(sharedSaveTimeout);
+    sharedSaveTimeout = null;
+    const revision = sharedSaveRevision;
+    const snapshot = getSharedSnapshot();
+    sharedSaveQueue = sharedSaveQueue.then(async () => {
+      if (sharedSaveBlocked || !sharedStateReady || !sharedUser) return;
+      const { data, error } = await supabaseClient
+        .from(SHARED_STATE_TABLE)
+        .update({ payload: snapshot, updated_by: sharedUser.id })
+        .eq('id', 'global')
+        .eq('updated_at', sharedUpdatedAt)
+        .select('updated_at')
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) {
+        sharedSaveBlocked = true;
+        throw new Error('Outra pessoa atualizou os dados. Recarregue a página antes de sair.');
+      }
+      sharedUpdatedAt = data.updated_at;
+      if (revision === sharedSaveRevision) {
+        setStorageStatus(`Dados sincronizados com o Supabase • ${new Date().toLocaleString('pt-BR')}`);
+      }
+    }).catch((error) => {
+      console.error('Falha ao salvar antes de encerrar a sessão:', error);
+      setStorageStatus(`Falha ao sincronizar antes de sair: ${error.message || 'erro desconhecido'}. Os dados locais foram mantidos.`, true);
+    });
+  }
+  await sharedSaveQueue;
+  const { error } = await supabaseClient.auth.signOut();
+  if (error) {
+    console.error('Não foi possível encerrar a sessão:', error);
+    setAuthStatus(`Não foi possível sair: ${error.message}`, true);
+  }
+}
+
+async function initializeStorage() {
+  const loginForm = document.getElementById('login-form');
+  loginForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const submit = document.getElementById('login-submit');
+    submit.disabled = true;
+    setAuthStatus('Verificando acesso...');
+    try {
+      const { data, error } = await supabaseClient.auth.signInWithPassword({
+        email: document.getElementById('login-email').value.trim(),
+        password: document.getElementById('login-password').value
+      });
+      if (error) throw error;
+      await loadSharedApplication(data.user);
+    } catch (error) {
+      console.error('Falha ao entrar ou carregar os dados compartilhados:', error);
+      setAuthStatus(error.message || 'Não foi possível entrar ou carregar os dados.', true);
+    } finally {
+      submit.disabled = false;
+    }
+  });
+
+  if (!SUPABASE_PUBLISHABLE_KEY) {
+    initializeLocalApplication();
+    showApplication();
+    setStorageStatus('Modo local: adicione a chave pública do Supabase ao arquivo index.html para ativar a sincronização.', true);
+    return;
+  }
+
+  if (!window.supabase?.createClient) {
+    showAuthScreen();
+    setAuthStatus('Não foi possível carregar o cliente Supabase. Verifique sua conexão e recarregue a página.', true);
+    return;
+  }
+
+  supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+  supabaseClient.auth.onAuthStateChange((event, session) => {
+    if (event === 'SIGNED_OUT') {
+      sharedStateReady = false;
+      sharedSaveBlocked = false;
+      sharedUser = null;
+      showAuthScreen();
+      setAuthStatus('Sessão encerrada.');
+    } else if (session?.user) {
+      window.setTimeout(() => {
+        loadSharedApplication(session.user).catch((error) => {
+          console.error('Não foi possível carregar os dados compartilhados:', error);
+          setAuthStatus(`Falha ao carregar os dados: ${error.message || 'verifique a tabela e as políticas RLS.'}`, true);
+        });
+      }, 0);
+    }
+  });
+
+  showAuthScreen();
+  try {
+    const { data, error } = await supabaseClient.auth.getSession();
+    if (error) throw error;
+    if (data.session?.user) {
+      await loadSharedApplication(data.session.user);
+    } else {
+      setAuthStatus('Entre com a conta criada ou convidada no Supabase.');
+    }
+  } catch (error) {
+    console.error('Não foi possível verificar a sessão do Supabase:', error);
+    setAuthStatus(`Falha ao conectar com o Supabase: ${error.message}`, true);
+  }
+}
 
 // ============================================================================
 // 3. UTILITÁRIOS DE FORMATAÇÃO E PARSE DE HORÁRIOS
@@ -1803,6 +2121,7 @@ function saveEmployeeRegistry(updatedRegistry) {
     return false;
   }
   employeeRegistry = updatedRegistry;
+  queueSharedStateSave();
   return true;
 }
 
@@ -2641,6 +2960,7 @@ function handleAnexoIXUpload(event) {
         sheets: anexoIXSheets
       }));
       document.getElementById('anexo-ix-workbook-status').textContent += ' Os dados foram salvos neste navegador.';
+      queueSharedStateSave();
     } catch (error) {
       console.error('Não foi possível salvar a planilha Anexo IX neste navegador:', error);
       document.getElementById('anexo-ix-workbook-status').textContent += ' Não foi possível salvar; exporte o backup JSON.';
@@ -3365,8 +3685,10 @@ function saveCompetence() {
       activeCompetenceKey,
       competences: competenceArchive
     }));
-    document.getElementById('storage-status').textContent =
-      `Salvo automaticamente neste navegador • ${new Date(competenceArchive[key].updatedAt).toLocaleString('pt-BR')}`;
+    const syncing = queueSharedStateSave();
+    if (!syncing) {
+      setStorageStatus(`Salvo automaticamente neste navegador • ${new Date(competenceArchive[key].updatedAt).toLocaleString('pt-BR')}`);
+    }
     storageNoticeShown = false;
     renderCompetenceArchive();
     return true;
@@ -3508,8 +3830,7 @@ dz.addEventListener('drop', (e) => {
   }
 });
 
-// Inicialização
-window.addEventListener('DOMContentLoaded', () => {
+function initializeLocalApplication() {
   restoreEmployeeRegistry();
   try {
     if (!restoreSavedCompetence()) resetToNov2026Defaults(true);
@@ -3524,14 +3845,25 @@ window.addEventListener('DOMContentLoaded', () => {
   renderEmployeeRegistry();
   renderCompetenceArchive();
   renderInvoiceItemRows();
-  document.querySelectorAll('input[id], select[id], textarea[id]').forEach((field) => {
-    field.addEventListener('input', () => {
-      clearTimeout(saveInputTimeout);
-      saveInputTimeout = setTimeout(saveCompetence, 350);
+  if (!applicationListenersAttached) {
+    document.querySelectorAll('input[id], select[id], textarea[id]').forEach((field) => {
+      field.addEventListener('input', () => {
+        clearTimeout(saveInputTimeout);
+        saveInputTimeout = setTimeout(saveCompetence, 350);
+      });
     });
-  });
-  document.getElementById('cfg-mes').addEventListener('change', keepOnlyCurrentMonthSchedule);
+    document.getElementById('cfg-mes').addEventListener('change', keepOnlyCurrentMonthSchedule);
+    applicationListenersAttached = true;
+  }
   if (window.location.hash) activateTab(window.location.hash);
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  initializeStorage().catch((error) => {
+    console.error('Falha ao inicializar o armazenamento compartilhado:', error);
+    showAuthScreen();
+    setAuthStatus(`Falha ao iniciar o sistema: ${error.message || 'erro desconhecido'}`, true);
+  });
 });
 </script>
 </body>
