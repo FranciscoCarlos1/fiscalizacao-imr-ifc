@@ -103,10 +103,11 @@
       max-width: 1360px;
       margin: 0 auto;
       display: flex;
-      flex-wrap: wrap;
       gap: 0.35rem;
-      overflow: visible;
+      overflow-x: auto;
+      scrollbar-width: none;
     }
+    nav.tabs::-webkit-scrollbar { display: none; }
     nav.tabs a {
       color: rgba(255,255,255,0.82);
       text-decoration: none;
@@ -125,7 +126,6 @@
       border-radius: 6px 6px 0 0;
     }
     nav.tabs a[data-tab="funcionarias"] {
-      margin-left: auto;
       color: #fff;
       background: rgba(126,231,135,0.16);
       border: 1px solid rgba(126,231,135,0.55);
@@ -434,13 +434,13 @@
   </div>
 
   <nav class="tabs" id="main-nav">
+    <a href="#funcionarias" data-tab="funcionarias">👥 Cadastro de funcionárias</a>
     <a href="#visao-geral" data-tab="visao-geral" class="active">1. Visão Geral & Fluxo</a>
     <a href="#jornada" data-tab="jornada">2. Jornada & Ponto (CSV)</a>
     <a href="#materiais" data-tab="materiais">3. Materiais & Custos (Anexo IX)</a>
     <a href="#imr-avaliacao" data-tab="imr-avaliacao">4. Avaliação IMR (5 Indicadores)</a>
     <a href="#vt-nf" data-tab="vt-nf">5. Apuração VT / Creche & NF</a>
     <a href="#relatorios" data-tab="relatorios">6. Exportar PDFs (Modelo Oficial)</a>
-    <a href="#funcionarias" data-tab="funcionarias">👥 Cadastro de funcionárias</a>
   </nav>
 </header>
 
