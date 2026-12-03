@@ -154,7 +154,7 @@
     /* KPI Summary Cards */
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
       gap: 1rem;
       margin-bottom: 1.5rem;
     }
@@ -202,16 +202,16 @@
     }
     .card-title { font-size: 1rem; font-weight: 700; color: var(--ifc-green-dark); display: flex; align-items: center; gap: 0.5rem; }
 
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 1.25rem; }
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 1.25rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 1rem; }
 
     /* Forms & Inputs */
     .form-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
       gap: 0.85rem;
     }
-    .field { display: flex; flex-direction: column; gap: 0.3rem; }
+    .field { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
     .field label { font-size: 0.76rem; font-weight: 600; color: var(--muted); }
     input, select, textarea {
       font-family: inherit;
@@ -222,6 +222,8 @@
       background: #fff;
       color: var(--text);
       transition: border-color 0.15s;
+      max-width: 100%;
+      min-width: 0;
     }
     input:focus, select:focus, textarea:focus {
       outline: none;
@@ -254,7 +256,13 @@
     .btn-sm { padding: 0.32rem 0.6rem; font-size: 0.76rem; }
 
     /* Tables */
-    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+    .table-wrap {
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
     table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
     th, td { padding: 0.55rem 0.7rem; text-align: left; border-bottom: 1px solid var(--border); }
     th { background: #eef4f0; font-weight: 700; color: var(--ifc-green-dark); white-space: nowrap; }
@@ -378,6 +386,110 @@
     #auth-card { width: min(100%, 440px); }
     #auth-status { min-height: 1.25rem; margin: 0.75rem 0; color: var(--muted); font-size: 0.82rem; }
     #auth-status.error { color: var(--danger); }
+
+    img, video, canvas, svg { max-width: 100%; }
+    pre, code { overflow-wrap: anywhere; }
+    .card-header > *,
+    .grid-2 > *,
+    .grid-3 > *,
+    .form-grid > * { min-width: 0; }
+
+    @media (max-width: 768px) {
+      header {
+        position: static;
+        padding: 1rem 0.75rem 0;
+      }
+      .header-top {
+        align-items: stretch;
+        gap: 0.75rem;
+        padding-bottom: 0.75rem;
+      }
+      .brand {
+        flex: 1 1 100%;
+        min-width: 0;
+        align-items: flex-start;
+      }
+      .brand h1 { font-size: 1.05rem; line-height: 1.3; }
+      .brand p { overflow-wrap: anywhere; }
+      .header-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+        min-width: 0;
+        gap: 0.45rem;
+      }
+      .header-actions > * { min-width: 0; max-width: 100%; }
+      .header-actions .pill-ref {
+        grid-column: 1 / -1;
+        display: flex;
+        justify-content: center;
+        text-align: center;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        line-height: 1.3;
+      }
+      #contract-select { grid-column: 1 / -1; width: 100%; }
+      .header-actions > button {
+        width: 100%;
+        min-height: 2.6rem;
+        justify-content: center;
+        white-space: normal;
+      }
+      nav.tabs {
+        margin: 0 -0.75rem;
+        padding: 0 0.5rem;
+        gap: 0.2rem;
+        overscroll-behavior-x: contain;
+        -webkit-overflow-scrolling: touch;
+        scroll-padding-inline: 0.5rem;
+      }
+      nav.tabs a {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0.65rem 0.55rem;
+      }
+      main {
+        margin: 1rem auto 2rem;
+        padding: 0 0.75rem;
+      }
+      .kpi-grid { gap: 0.75rem; }
+      .grid-2, .grid-3 { grid-template-columns: minmax(0, 1fr); }
+      .card { padding: 1rem; }
+      .card-header { align-items: flex-start; }
+      #pdf-document-wrapper { padding: 0.75rem; }
+    }
+
+    @media (max-width: 480px) {
+      header { padding: 0.75rem 0.6rem 0; }
+      .brand { gap: 0.6rem; }
+      .brand-badge {
+        flex: 0 0 38px;
+        width: 38px;
+        height: 38px;
+        padding: 5px;
+        gap: 2px;
+      }
+      .brand h1 { font-size: 1rem; }
+      .brand p { font-size: 0.72rem; }
+      nav.tabs { margin-inline: -0.6rem; }
+      nav.tabs a { font-size: 0.72rem; }
+      main {
+        margin-top: 0.75rem;
+        padding: 0 0.6rem;
+      }
+      .card {
+        padding: 0.85rem;
+        margin-bottom: 0.85rem;
+      }
+      .card-title { font-size: 0.92rem; }
+      .btn { min-height: 42px; }
+      .btn-sm { min-height: 40px; }
+      input, select, textarea { font-size: 16px; }
+      th, td { padding: 0.45rem 0.5rem; }
+      #pdf-document-wrapper { padding: 0.5rem; }
+      #auth-screen { padding: 0.75rem; }
+    }
   </style>
 </head>
 <body>
@@ -870,7 +982,7 @@
           <button class="btn btn-outline btn-sm" onclick="document.getElementById('anexo-ix-file-input').click()">📂 Importar planilha completa</button>
         </div>
       </div>
-      <div class="form-grid" style="grid-template-columns:minmax(220px, 360px);">
+      <div class="form-grid" style="grid-template-columns:minmax(min(100%, 220px), 360px);">
         <div class="field">
           <label for="anexo-ix-sheet-select">Aba da planilha</label>
           <select id="anexo-ix-sheet-select" onchange="renderAnexoIXWorkbook()"></select>
