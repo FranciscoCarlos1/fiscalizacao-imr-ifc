@@ -1342,6 +1342,7 @@ let applicationListenersAttached = false;
 let passwordRecoveryMode =
   new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery' ||
   new URLSearchParams(window.location.search).get('type') === 'recovery';
+let sharedEmployeeNamesNeedSync = false;
 
 function setAuthStatus(message, isError = false) {
   const status = document.getElementById('auth-status');
@@ -1440,6 +1441,7 @@ async function loadSharedApplication(user) {
   setAuthStatus('Carregando os dados compartilhados...');
   sharedLoadPromise = (async () => {
     const row = await fetchSharedRow();
+    let sharedRowExists = Boolean(row);
     if (row) {
       applySharedSnapshot(row.payload);
       sharedUpdatedAt = row.updated_at;
@@ -1457,6 +1459,7 @@ async function loadSharedApplication(user) {
       if (error?.code === '23505') {
         const concurrentRow = await fetchSharedRow();
         if (!concurrentRow) throw error;
+        sharedRowExists = true;
         applySharedSnapshot(concurrentRow.payload);
         sharedUpdatedAt = concurrentRow.updated_at;
       } else if (error) {
@@ -1470,6 +1473,8 @@ async function loadSharedApplication(user) {
     sharedStateReady = true;
     showApplication();
     setStorageStatus(`Dados sincronizados com o Supabase • ${new Date().toLocaleString('pt-BR')}`);
+    if (sharedRowExists && sharedEmployeeNamesNeedSync) queueSharedStateSave();
+    sharedEmployeeNamesNeedSync = false;
   })();
 
   try {
@@ -3811,6 +3816,7 @@ function saveCompetence() {
 function restoreCompetence(item) {
   restoringCompetence = true;
   let removedScheduleRecords = 0;
+  let normalizedEmployeeNames = false;
   try {
     Object.entries(item.fields || {}).forEach(([id, value]) => {
       if (INVOICE_STAGING_FIELD_IDS.has(id)) return;
@@ -3823,10 +3829,17 @@ function restoreCompetence(item) {
       return date && isDateInCurrentCompetence(date);
     });
     removedScheduleRecords = savedScheduleRecords.length - currentScheduleRecords.length;
+    const normalizedScheduleRecords = currentScheduleRecords.map((record) => {
+      if (typeof record.nome !== 'string') return record;
+      const name = normalizeName(record.nome);
+      if (name === record.nome) return record;
+      normalizedEmployeeNames = true;
+      return { ...record, nome: name };
+    });
     state = {
       materials: item.state.materials || JSON.parse(JSON.stringify(INITIAL_MATERIALS)),
       quality: item.state.quality || JSON.parse(JSON.stringify(QUALITY_QUESTIONS)),
-      scheduleRecords: currentScheduleRecords,
+      scheduleRecords: normalizedScheduleRecords,
       invoices: item.state.invoices || [],
       summary: {}
     };
@@ -3839,8 +3852,11 @@ function restoreCompetence(item) {
   } finally {
     restoringCompetence = false;
   }
-  if (removedScheduleRecords) {
+  if (normalizedEmployeeNames && !sharedStateReady) sharedEmployeeNamesNeedSync = true;
+  if (removedScheduleRecords || normalizedEmployeeNames) {
     saveCompetence();
+  }
+  if (removedScheduleRecords) {
     alert(`${removedScheduleRecords} registro(s) de ponto fora da competência ${document.getElementById('cfg-mes').value} foram ignorados e removidos do histórico dessa competência.`);
   }
 }
