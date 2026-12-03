@@ -359,7 +359,7 @@
       padding: 1rem;
     }
     #login-form { display: flex; flex-direction: column; gap: 0.75rem; }
-    #auth-screen[hidden], header[hidden], main[hidden] { display: none; }
+    [hidden] { display: none !important; }
     #auth-card { width: min(100%, 440px); }
     #auth-status { min-height: 1.25rem; margin: 0.75rem 0; color: var(--muted); font-size: 0.82rem; }
     #auth-status.error { color: var(--danger); }
