@@ -428,14 +428,17 @@
       </div>
       <div>
         <h1>Sistema de Gestão de Contrato</h1>
-        <p>IFC — Campus São Bento do Sul • Pregão 429/2026 • Marke Soluções Urbanas e Ambientais Ltda</p>
+        <p id="header-contract-summary">IFC — Campus São Bento do Sul • Contrato 180/2026 • Marke Soluções Urbanas e Ambientais Ltda</p>
       </div>
     </div>
     <div class="header-actions">
+      <label for="contract-select" hidden>Contrato</label>
+      <select id="contract-select" class="btn btn-secondary btn-sm" aria-label="Contrato selecionado" onchange="switchContract(this.value)" hidden></select>
       <span class="pill-ref" id="header-ref-badge">Ref: Novembro/2026 (8 dias)</span>
+      <span class="pill-ref" id="current-role-badge" hidden></span>
       <span class="pill-ref" id="shared-user-badge" hidden></span>
       <button id="header-signout-button" class="btn btn-secondary btn-sm" type="button" onclick="signOutSharedUser()" hidden>Sair</button>
-      <button class="btn btn-secondary btn-sm" onclick="resetToNov2026Defaults()" title="Restaurar os dados de exemplo de Novembro/2026">↺ Exemplo Nov/26</button>
+      <button id="restore-example-button" class="btn btn-secondary btn-sm" onclick="resetToNov2026Defaults()" title="Restaurar os dados de exemplo de Novembro/2026">↺ Exemplo Nov/26</button>
       <button class="btn btn-primary btn-sm" onclick="navigateTo('relatorios')">📄 Gerar PDFs & Conferência NF</button>
     </div>
   </div>
@@ -517,7 +520,7 @@
 
       <div class="card-header">
         <div class="card-title">⚙️ Parâmetros Gerais da Competência & Contrato</div>
-        <button class="btn btn-outline btn-sm" onclick="exportAllJSON()">💾 Exportar Backup JSON</button>
+        <button id="export-backup-button" class="btn btn-outline btn-sm" onclick="exportAllJSON()">💾 Exportar Backup JSON</button>
       </div>
       <div class="card" style="background:#f8fbf9; box-shadow:none; margin-bottom:1rem;">
         <div class="card-header">
@@ -549,6 +552,26 @@
         <div class="field">
           <label>Nº do Contrato / Pregão</label>
           <input type="text" id="cfg-contrato" value="Contrato 180/2026 (Pregão 429/2026)" onchange="recalculateAll()">
+        </div>
+        <div class="field">
+          <label>Pregão</label>
+          <input type="text" id="cfg-pregao" value="429/2026" onchange="recalculateAll()">
+        </div>
+        <div class="field">
+          <label>Processo</label>
+          <input type="text" id="cfg-processo" value="" onchange="recalculateAll()">
+        </div>
+        <div class="field">
+          <label>Objeto</label>
+          <input type="text" id="cfg-objeto" value="" onchange="recalculateAll()">
+        </div>
+        <div class="field">
+          <label>Início da Vigência</label>
+          <input type="date" id="cfg-vigencia-inicio" value="" onchange="recalculateAll()">
+        </div>
+        <div class="field">
+          <label>Fim da Vigência</label>
+          <input type="date" id="cfg-vigencia-fim" value="" onchange="recalculateAll()">
         </div>
         <div class="field">
           <label>Gestor / Fiscalização</label>
@@ -1080,8 +1103,8 @@
             <option value="nf">🧾 Apenas Demonstrativo de Conferência p/ Nota Fiscal</option>
             <option value="materiais">🧴 Relatório Mensal de Entrega de Materiais</option>
           </select>
-          <button class="btn btn-primary" onclick="downloadGeneratedPDF()">⬇️ Baixar PDF Agora</button>
-          <button class="btn btn-outline" onclick="window.print()">🖨️ Imprimir / Salvar PDF Navegador</button>
+          <button id="download-pdf-button" class="btn btn-primary" onclick="downloadGeneratedPDF()">⬇️ Baixar PDF Agora</button>
+          <button id="print-pdf-button" class="btn btn-outline" onclick="window.print()">🖨️ Imprimir / Salvar PDF Navegador</button>
         </div>
       </div>
 
@@ -1092,11 +1115,114 @@
   </section>
 
   <section id="tab-funcionarias" class="tab-panel">
+    <div id="contract-management-card" class="card" hidden>
+      <div class="card-header">
+        <div>
+          <div class="card-title">📁 Gestão de contratos</div>
+          <div style="font-size:0.78rem; color:var(--muted);">Cada contrato mantém competências, funcionárias e Anexo IX separados. O contrato atual continua preservado.</div>
+          <div style="font-size:0.78rem; color:var(--warn); margin-top:0.25rem;">Antes de autorizar uma nota de um novo contrato, confira se as bases e fórmulas do Anexo IX correspondem ao contrato cadastrado.</div>
+        </div>
+      </div>
+      <form id="new-contract-form" class="form-grid" onsubmit="createContract(event)">
+        <div class="field">
+          <label for="new-contract-company">Empresa contratada</label>
+          <input id="new-contract-company" type="text" maxlength="180" required>
+        </div>
+        <div class="field">
+          <label for="new-contract-cnpj">CNPJ</label>
+          <input id="new-contract-cnpj" type="text" maxlength="24" required>
+        </div>
+        <div class="field">
+          <label for="new-contract-number">Nº do contrato</label>
+          <input id="new-contract-number" type="text" maxlength="80" required>
+        </div>
+        <div class="field">
+          <label for="new-contract-bid">Pregão</label>
+          <input id="new-contract-bid" type="text" maxlength="80" required>
+        </div>
+        <div class="field">
+          <label for="new-contract-process">Processo</label>
+          <input id="new-contract-process" type="text" maxlength="120">
+        </div>
+        <div class="field">
+          <label for="new-contract-object">Objeto</label>
+          <input id="new-contract-object" type="text" maxlength="500">
+        </div>
+        <div class="field">
+          <label for="new-contract-start">Início da vigência</label>
+          <input id="new-contract-start" type="date">
+        </div>
+        <div class="field">
+          <label for="new-contract-end">Fim da vigência</label>
+          <input id="new-contract-end" type="date">
+        </div>
+        <div class="field">
+          <label for="new-contract-manager">Gestor / fiscais</label>
+          <input id="new-contract-manager" type="text" maxlength="240">
+        </div>
+        <div class="field">
+          <label for="new-contract-legal-ref">Edital / referência legal</label>
+          <input id="new-contract-legal-ref" type="text" maxlength="240">
+        </div>
+        <div class="field">
+          <label for="new-contract-post-value">Valor base do posto (R$)</label>
+          <input id="new-contract-post-value" type="number" min="0.01" step="0.01" required>
+        </div>
+        <div class="field">
+          <label for="new-contract-post-count">Quantidade de postos</label>
+          <input id="new-contract-post-count" type="number" min="1" step="1" required>
+        </div>
+        <div class="field" style="align-self:end;">
+          <button id="new-contract-submit" class="btn btn-primary" type="submit">＋ Cadastrar contrato</button>
+        </div>
+      </form>
+      <p id="contract-management-status" role="status" style="font-size:0.8rem; color:var(--muted); margin:0.7rem 0;"></p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Empresa / contrato</th><th>Pregão / processo</th><th>Vigência</th><th>Situação</th><th>Ação</th></tr></thead>
+          <tbody id="contract-list-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="access-management-card" class="card" hidden>
+      <div class="card-header">
+        <div>
+          <div class="card-title">🔐 Usuários e níveis de acesso</div>
+          <div style="font-size:0.78rem; color:var(--muted);">Convide fiscais por e-mail e atribua o nível adequado. O usuário principal permanece administrador.</div>
+        </div>
+      </div>
+      <form id="invite-user-form" class="form-grid" onsubmit="inviteAppUser(event)">
+        <div class="field">
+          <label for="invite-user-email">E-mail do fiscal</label>
+          <input id="invite-user-email" type="email" autocomplete="off" required>
+        </div>
+        <div class="field">
+          <label for="invite-user-role">Nível de acesso</label>
+          <select id="invite-user-role" required>
+            <option value="fiscal_editor">Fiscal editor</option>
+            <option value="consultation">Consulta</option>
+            <option value="administrator">Administrador</option>
+          </select>
+        </div>
+        <div class="field" style="align-self:end;">
+          <button id="invite-user-submit" class="btn btn-primary" type="submit">＋ Convidar usuário</button>
+        </div>
+      </form>
+      <p id="user-management-status" role="status" style="font-size:0.8rem; color:var(--muted); margin:0.7rem 0;"></p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>E-mail</th><th>Último acesso</th><th>Nível</th></tr></thead>
+          <tbody id="app-user-list-body"></tbody>
+        </table>
+      </div>
+    </div>
+
     <div class="card">
       <div class="card-header">
         <div>
           <div class="card-title">👥 Cadastro de funcionárias</div>
-          <div style="font-size:0.78rem; color:var(--muted);">A lista é compartilhada entre competências. Funcionárias arquivadas não entram em novos preenchimentos manuais.</div>
+          <div style="font-size:0.78rem; color:var(--muted);">A lista é compartilhada entre as competências deste contrato. Funcionárias arquivadas não entram em novos preenchimentos manuais.</div>
         </div>
       </div>
       <form class="form-grid" onsubmit="event.preventDefault(); addEmployee();">
@@ -1320,9 +1446,30 @@ let state = {
 const COMPETENCE_STORAGE_KEY = 'sgf-imr-ifc-competences-v1';
 const ANEXO_IX_STORAGE_KEY = 'sgf-imr-ifc-anexo-ix-v1';
 const EMPLOYEE_STORAGE_KEY = 'sgf-imr-ifc-employees-v1';
+const CONTRACT_STORAGE_KEY = 'sgf-imr-ifc-contracts-v2';
+const ACTIVE_CONTRACT_STORAGE_KEY = 'sgf-imr-ifc-active-contract-v1';
 const SUPABASE_URL = 'https://boblosvyacmavhayerre.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable__1vHWG9AxopFSMqAM2jbpA_szCcEOiW';
 const SHARED_STATE_TABLE = 'sgf_imr_shared_state';
+const APP_ROLE_TABLE = 'sgf_imr_user_roles';
+const CONTRACT_METADATA_FIELD_IDS = {
+  orgao: 'cfg-orgao',
+  empresa: 'cfg-empresa',
+  cnpj: 'cfg-cnpj',
+  contrato: 'cfg-contrato',
+  pregao: 'cfg-pregao',
+  processo: 'cfg-processo',
+  objeto: 'cfg-objeto',
+  vigenciaInicio: 'cfg-vigencia-inicio',
+  vigenciaFim: 'cfg-vigencia-fim',
+  gestor: 'cfg-gestor',
+  editalRef: 'cfg-edital-ref'
+};
+const APP_ROLE_LABELS = {
+  administrator: 'Administrador',
+  fiscal_editor: 'Fiscal editor',
+  consultation: 'Consulta'
+};
 const INVOICE_STAGING_FIELD_IDS = new Set([
   'invoice-competence', 'invoice-image-input', 'invoice-number', 'invoice-series',
   'invoice-issue-date', 'invoice-emitter', 'invoice-recipient', 'invoice-total',
@@ -1341,6 +1488,9 @@ let anexoIXSheets = [];
 let anexoIXSourceName = '';
 let employeeRegistry = DEFAULT_EMPLOYEE_NAMES.map(name => ({ name, active: true }));
 let activeCompetenceKey = '';
+let contractRegistry = {};
+let activeContractId = '';
+let currentUserRole = '';
 let restoringCompetence = false;
 let storageNoticeShown = false;
 let saveInputTimeout;
@@ -1358,6 +1508,7 @@ let passwordRecoveryMode =
   new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery' ||
   new URLSearchParams(window.location.search).get('type') === 'recovery';
 let sharedEmployeeNamesNeedSync = false;
+let sharedSnapshotNeedsUpgrade = false;
 
 function setAuthStatus(message, isError = false) {
   const status = document.getElementById('auth-status');
@@ -1370,6 +1521,148 @@ function setStorageStatus(message, isError = false) {
   if (!status) return;
   status.textContent = message;
   status.style.color = isError ? 'var(--danger)' : 'var(--muted)';
+}
+
+function getContractMetadataFromForm() {
+  return Object.fromEntries(Object.entries(CONTRACT_METADATA_FIELD_IDS).map(([key, id]) => [
+    key,
+    document.getElementById(id)?.value?.trim() || ''
+  ]));
+}
+
+function applyContractMetadataToForm(metadata = {}) {
+  Object.entries(CONTRACT_METADATA_FIELD_IDS).forEach(([key, id]) => {
+    const field = document.getElementById(id);
+    if (field && metadata[key] !== undefined) field.value = metadata[key] || '';
+  });
+}
+
+function stripContractMetadataFromCompetences(competences) {
+  const contractFieldIds = new Set(Object.values(CONTRACT_METADATA_FIELD_IDS));
+  return Object.fromEntries(Object.entries(competences || {}).map(([key, item]) => {
+    const fields = { ...(item?.fields || {}) };
+    contractFieldIds.forEach((id) => delete fields[id]);
+    return [key, { ...item, fields }];
+  }));
+}
+
+function createLegacyContract(snapshot) {
+  const sourceCompetences = snapshot.competences || {};
+  const activeKey = snapshot.activeCompetenceKey && sourceCompetences[snapshot.activeCompetenceKey]
+    ? snapshot.activeCompetenceKey
+    : Object.keys(sourceCompetences)[0] || '';
+  const fields = sourceCompetences[activeKey]?.fields || {};
+  const competences = stripContractMetadataFromCompetences(sourceCompetences);
+  const contractReference = fields['cfg-contrato'] || '';
+  const bidMatch = contractReference.match(/Preg[aã]o\s*(?:n[ºo.]*)?\s*([^)\s]+)/i);
+  const contractNumberMatch = contractReference.match(/Contrato\s*(?:n[ºo.]*)?\s*([^(]+)/i);
+  const metadata = {
+    orgao: fields['cfg-orgao'] || '',
+    empresa: fields['cfg-empresa'] || '',
+    cnpj: fields['cfg-cnpj'] || '',
+    contrato: contractNumberMatch
+      ? `Contrato ${contractNumberMatch[1].trim()}`
+      : contractReference,
+    pregao: fields['cfg-pregao'] || bidMatch?.[1] || '',
+    processo: fields['cfg-processo'] || '',
+    objeto: fields['cfg-objeto'] || '',
+    vigenciaInicio: fields['cfg-vigencia-inicio'] || '',
+    vigenciaFim: fields['cfg-vigencia-fim'] || '',
+    gestor: fields['cfg-gestor'] || '',
+    editalRef: fields['cfg-edital-ref'] || ''
+  };
+  return {
+    id: 'contrato-atual',
+    status: 'active',
+    metadata,
+    materialsTemplate: (competences[activeKey]?.state?.materials || INITIAL_MATERIALS).map((material) => ({
+      ...material,
+      qtdMes: Number(material.qtdAno || 0) / 12
+    })),
+    activeCompetenceKey: activeKey,
+    competences,
+    employees: snapshot.employees,
+    anexoIXWorkbook: snapshot.anexoIXWorkbook || null
+  };
+}
+
+function captureActiveContract() {
+  if (!activeContractId) return;
+  const previous = contractRegistry[activeContractId] || {};
+  contractRegistry[activeContractId] = {
+    ...previous,
+    id: activeContractId,
+    status: previous.status || 'active',
+    metadata: getContractMetadataFromForm(),
+    materialsTemplate: previous.materialsTemplate || state.materials.map((material) => ({
+      ...material,
+      qtdMes: Number(material.qtdAno || 0) / 12
+    })),
+    activeCompetenceKey,
+    competences: competenceArchive,
+    employees: employeeRegistry,
+    anexoIXWorkbook: anexoIXSheets.length
+      ? { sourceName: anexoIXSourceName, sheets: anexoIXSheets }
+      : null
+  };
+}
+
+function getSharedSnapshot() {
+  captureActiveContract();
+  return JSON.parse(JSON.stringify({
+    schemaVersion: 2,
+    contracts: contractRegistry
+  }));
+}
+
+function persistLocalContractCatalog() {
+  if (!activeContractId) return;
+  const snapshot = getSharedSnapshot();
+  localStorage.setItem(CONTRACT_STORAGE_KEY, JSON.stringify({
+    ...snapshot,
+    activeContractId
+  }));
+  localStorage.setItem(ACTIVE_CONTRACT_STORAGE_KEY, activeContractId);
+}
+
+function applyContractDataToLocal(contract) {
+  if (!contract || !contract.competences || typeof contract.competences !== 'object' ||
+      !Array.isArray(contract.employees)) {
+    throw new Error('Os dados do contrato selecionado estão incompletos.');
+  }
+  activeCompetenceKey = contract.activeCompetenceKey || '';
+  competenceArchive = contract.competences;
+  employeeRegistry = contract.employees;
+  anexoIXSheets = contract.anexoIXWorkbook?.sheets || [];
+  anexoIXSourceName = contract.anexoIXWorkbook?.sourceName || '';
+  applyContractMetadataToForm(contract.metadata || {});
+  localStorage.setItem(COMPETENCE_STORAGE_KEY, JSON.stringify({
+    activeCompetenceKey,
+    competences: competenceArchive
+  }));
+  localStorage.setItem(EMPLOYEE_STORAGE_KEY, JSON.stringify(employeeRegistry));
+  if (contract.anexoIXWorkbook) {
+    localStorage.setItem(ANEXO_IX_STORAGE_KEY, JSON.stringify(contract.anexoIXWorkbook));
+  } else {
+    localStorage.removeItem(ANEXO_IX_STORAGE_KEY);
+  }
+}
+
+function restoreLocalContractCatalog() {
+  const raw = localStorage.getItem(CONTRACT_STORAGE_KEY);
+  if (!raw) return false;
+  const stored = JSON.parse(raw);
+  if (stored?.schemaVersion !== 2 || !stored.contracts || typeof stored.contracts !== 'object') {
+    throw new Error('O catálogo local de contratos está inválido.');
+  }
+  contractRegistry = stored.contracts;
+  const preferredId = localStorage.getItem(ACTIVE_CONTRACT_STORAGE_KEY) || stored.activeContractId;
+  activeContractId = preferredId && contractRegistry[preferredId]
+    ? preferredId
+    : Object.keys(contractRegistry)[0] || '';
+  if (!activeContractId) throw new Error('O catálogo local não contém contratos.');
+  applyContractDataToLocal(contractRegistry[activeContractId]);
+  return true;
 }
 
 function showAuthScreen(user = null) {
@@ -1404,37 +1697,511 @@ function showApplication() {
   document.getElementById('shared-user-badge').hidden = !online;
   document.getElementById('header-signout-button').hidden = !online;
   document.getElementById('shared-user-badge').textContent = online ? sharedUser.email : '';
-}
-
-function getSharedSnapshot() {
-  return JSON.parse(JSON.stringify({
-    schemaVersion: 1,
-    activeCompetenceKey,
-    competences: competenceArchive,
-    employees: employeeRegistry,
-    anexoIXWorkbook: anexoIXSheets.length
-      ? { sourceName: anexoIXSourceName, sheets: anexoIXSheets }
-      : null
-  }));
+  renderContractSelector();
+  setRolePermissions(currentUserRole);
 }
 
 function applySharedSnapshot(snapshot) {
-  if (!snapshot || snapshot.schemaVersion !== 1 ||
-      !snapshot.competences || typeof snapshot.competences !== 'object' ||
-      !Array.isArray(snapshot.employees)) {
+  sharedSnapshotNeedsUpgrade = false;
+  let normalized = snapshot;
+  if (snapshot?.schemaVersion === 1 &&
+      snapshot.competences && typeof snapshot.competences === 'object' &&
+      Array.isArray(snapshot.employees)) {
+    const legacyContract = createLegacyContract(snapshot);
+    normalized = {
+      schemaVersion: 2,
+      contracts: { [legacyContract.id]: legacyContract }
+    };
+    sharedSnapshotNeedsUpgrade = true;
+  }
+  if (!normalized || normalized.schemaVersion !== 2 ||
+      !normalized.contracts || typeof normalized.contracts !== 'object' ||
+      !Object.keys(normalized.contracts).length) {
     throw new Error('Os dados compartilhados estão inválidos ou usam uma versão não suportada.');
   }
-  localStorage.setItem(COMPETENCE_STORAGE_KEY, JSON.stringify({
-    activeCompetenceKey: snapshot.activeCompetenceKey || '',
-    competences: snapshot.competences
-  }));
-  localStorage.setItem(EMPLOYEE_STORAGE_KEY, JSON.stringify(snapshot.employees));
-  if (snapshot.anexoIXWorkbook) {
-    localStorage.setItem(ANEXO_IX_STORAGE_KEY, JSON.stringify(snapshot.anexoIXWorkbook));
-  } else {
-    localStorage.removeItem(ANEXO_IX_STORAGE_KEY);
-  }
+  contractRegistry = normalized.contracts;
+  const preferredId = localStorage.getItem(ACTIVE_CONTRACT_STORAGE_KEY);
+  activeContractId = preferredId && contractRegistry[preferredId]
+    ? preferredId
+    : Object.keys(contractRegistry)[0];
+  applyContractDataToLocal(contractRegistry[activeContractId]);
   initializeLocalApplication();
+}
+
+function getContractLabel(contract) {
+  const metadata = contract.metadata || {};
+  const contractReference = metadata.contrato || '';
+  const includesBid = /preg[aã]o/i.test(contractReference);
+  const reference = [
+    contractReference,
+    metadata.pregao && !includesBid ? `Pregão ${metadata.pregao}` : ''
+  ].filter(Boolean).join(' • ');
+  return [metadata.empresa || 'Contrato sem empresa', reference]
+    .filter(Boolean).join(' — ');
+}
+
+function getContractNumberDisplay(reference) {
+  const raw = String(reference || '').trim();
+  const match = raw.match(/Contrato\s*(?:n[ºo.]*)?\s*([^,(]+)/i);
+  if (match) return `Contrato ${match[1].trim()}`;
+  return raw && !/preg[aã]o/i.test(raw) ? raw : 'Contrato não informado';
+}
+
+function updateContractHeader() {
+  const metadata = activeContractId ? getContractMetadataFromForm() : {};
+  const summary = [
+    metadata.orgao,
+    getContractNumberDisplay(metadata.contrato),
+    metadata.empresa
+  ].filter(Boolean).join(' • ');
+  document.getElementById('header-contract-summary').textContent = summary;
+  document.getElementById('header-ref-badge').textContent =
+    `Ref: ${document.getElementById('cfg-mes').value} (${document.getElementById('cfg-dias-faturados').value} dias)`;
+  const select = document.getElementById('contract-select');
+  const selectedOption = select?.selectedOptions?.[0];
+  if (selectedOption && contractRegistry[activeContractId]) {
+    const contract = contractRegistry[activeContractId];
+    selectedOption.textContent = `${getContractLabel({
+      ...contract,
+      metadata: { ...contract.metadata, ...metadata }
+    })}${contract.status === 'archived' ? ' • Encerrado' : ''}`;
+  }
+}
+
+function renderContractSelector() {
+  const select = document.getElementById('contract-select');
+  if (!select) return;
+  const contracts = Object.values(contractRegistry);
+  select.replaceChildren();
+  contracts.forEach((contract) => {
+    const option = document.createElement('option');
+    option.value = contract.id;
+    option.textContent = `${getContractLabel(contract)}${contract.status === 'archived' ? ' • Encerrado' : ''}`;
+    select.appendChild(option);
+  });
+  select.hidden = contracts.length === 0;
+  if (activeContractId) select.value = activeContractId;
+  renderContractRegistry();
+  updateContractHeader();
+}
+
+function renderContractRegistry() {
+  const body = document.getElementById('contract-list-body');
+  if (!body) return;
+  body.replaceChildren();
+  const contracts = Object.values(contractRegistry).sort((a, b) =>
+    (a.metadata?.empresa || '').localeCompare(b.metadata?.empresa || '', 'pt-BR')
+  );
+  contracts.forEach((contract) => {
+    const metadata = contract.metadata || {};
+    const row = document.createElement('tr');
+    const identity = document.createElement('td');
+    identity.textContent = getContractLabel(contract);
+    const procurement = document.createElement('td');
+    procurement.textContent = [
+      metadata.pregao ? `Pregão ${metadata.pregao}` : '',
+      metadata.processo ? `Processo ${metadata.processo}` : ''
+    ].filter(Boolean).join(' • ') || '—';
+    const period = document.createElement('td');
+    period.textContent = [metadata.vigenciaInicio, metadata.vigenciaFim].filter(Boolean).join(' a ') || 'Não informada';
+    const statusCell = document.createElement('td');
+    const status = document.createElement('span');
+    status.className = `badge ${contract.status === 'archived' ? 'badge-warn' : 'badge-ok'}`;
+    status.textContent = contract.status === 'archived' ? 'Encerrado' : 'Ativo';
+    statusCell.appendChild(status);
+    const actionCell = document.createElement('td');
+    const action = document.createElement('button');
+    action.type = 'button';
+    action.className = `btn btn-sm ${contract.status === 'archived' ? 'btn-primary' : 'btn-outline'}`;
+    action.textContent = contract.status === 'archived' ? 'Reativar' : 'Encerrar';
+    action.addEventListener('click', () => setContractArchived(contract.id, contract.status !== 'archived'));
+    actionCell.appendChild(action);
+    row.append(identity, procurement, period, statusCell, actionCell);
+    body.appendChild(row);
+  });
+  const status = document.getElementById('contract-management-status');
+  if (status) {
+    status.textContent = `${contracts.length} contrato(s) cadastrado(s). Os dados operacionais de cada contrato são mantidos separadamente.`;
+  }
+}
+
+function setRolePermissions(role) {
+  const isAdministrator = role === 'administrator';
+  const isArchived = contractRegistry[activeContractId]?.status === 'archived';
+  const migrationPending = sharedSnapshotNeedsUpgrade && !isAdministrator;
+  const readOnly = role === 'consultation' || (role === 'fiscal_editor' && isArchived) || migrationPending;
+  document.getElementById('contract-management-card').hidden = !isAdministrator;
+  document.getElementById('access-management-card').hidden = !isAdministrator;
+  document.getElementById('current-role-badge').hidden = !role;
+  document.getElementById('current-role-badge').textContent = role
+    ? `${APP_ROLE_LABELS[role]}${migrationPending ? ' • Aguarde migração do administrador' : isArchived && role !== 'administrator' ? ' • Encerrado (somente leitura)' : ''}`
+    : '';
+  document.getElementById('restore-example-button').disabled = readOnly;
+  document.getElementById('restore-example-button').hidden = activeContractId !== 'contrato-atual';
+
+  const viewOnlyIds = new Set([
+    'competence-archive-select', 'pdf-doc-type', 'filter-emp-select',
+    'mat-search', 'anexo-ix-sheet-select'
+  ]);
+  const allowedButtons = new Set([
+    'export-backup-button', 'download-pdf-button', 'print-pdf-button'
+  ]);
+  document.querySelectorAll('main input, main select, main textarea, main button').forEach((control) => {
+    if (!control.dataset.roleOriginalDisabled) {
+      control.dataset.roleOriginalDisabled = control.disabled ? 'true' : 'false';
+    }
+    const originallyDisabled = control.dataset.roleOriginalDisabled === 'true';
+    const allowed = viewOnlyIds.has(control.id) || allowedButtons.has(control.id);
+    const adminOnlyMetadata = role === 'fiscal_editor' &&
+      Object.values(CONTRACT_METADATA_FIELD_IDS).includes(control.id);
+    control.disabled = originallyDisabled || (readOnly && !allowed) || adminOnlyMetadata;
+  });
+}
+
+function setContractArchived(contractId, archived) {
+  if (currentUserRole !== 'administrator') {
+    alert('Somente um administrador pode alterar a situação do contrato.');
+    return;
+  }
+  const contract = contractRegistry[contractId];
+  if (!contract) return;
+  if (archived && !confirm(`Encerrar o contrato "${getContractLabel(contract)}"? Os dados serão preservados e ficarão somente para consulta.`)) return;
+  contract.status = archived ? 'archived' : 'active';
+  captureActiveContract();
+  renderContractSelector();
+  setRolePermissions(currentUserRole);
+  queueSharedStateSave();
+}
+
+function switchContract(contractId) {
+  if (!contractRegistry[contractId] || contractId === activeContractId) return;
+  const previousId = activeContractId;
+  if (currentUserRole !== 'consultation' && !saveCompetence()) {
+    document.getElementById('contract-select').value = activeContractId;
+    return;
+  }
+  captureActiveContract();
+  activeContractId = contractId;
+  try {
+    applyContractDataToLocal(contractRegistry[contractId]);
+    initializeLocalApplication();
+    persistLocalContractCatalog();
+    renderContractSelector();
+    setRolePermissions(currentUserRole);
+    queueSharedStateSave();
+  } catch (error) {
+    console.error('Não foi possível abrir o contrato selecionado:', error);
+    activeContractId = previousId;
+    if (contractRegistry[previousId]) {
+      applyContractDataToLocal(contractRegistry[previousId]);
+      initializeLocalApplication();
+      try {
+        persistLocalContractCatalog();
+      } catch (storageError) {
+        console.error('Não foi possível restaurar o contrato local anterior:', storageError);
+      }
+      renderContractSelector();
+      setRolePermissions(currentUserRole);
+    }
+    setStorageStatus(`Não foi possível abrir o contrato: ${error.message || 'erro desconhecido'}.`, true);
+    document.getElementById('contract-select').value = previousId;
+  }
+}
+
+function ensureCurrentContractFromLegacyData() {
+  competenceArchive = stripContractMetadataFromCompetences(competenceArchive);
+  if (!activeContractId) activeContractId = 'contrato-atual';
+  if (!contractRegistry[activeContractId]) {
+    contractRegistry[activeContractId] = {
+      id: activeContractId,
+      status: 'active',
+      metadata: getContractMetadataFromForm(),
+      materialsTemplate: state.materials.map((material) => ({
+        ...material,
+        qtdMes: Number(material.qtdAno || 0) / 12
+      })),
+      activeCompetenceKey,
+      competences: competenceArchive,
+      employees: employeeRegistry,
+      anexoIXWorkbook: anexoIXSheets.length
+        ? { sourceName: anexoIXSourceName, sheets: anexoIXSheets }
+        : null
+    };
+  }
+  captureActiveContract();
+}
+
+function getCompetenceLabelForDate(dateValue) {
+  const date = dateValue ? new Date(`${dateValue}T00:00:00`) : new Date();
+  const month = MONTH_NAMES_PT[date.getMonth()];
+  return `${month[0].toLocaleUpperCase('pt-BR')}${month.slice(1)}/${date.getFullYear()}`;
+}
+
+function createContract(event) {
+  event.preventDefault();
+  if (currentUserRole !== 'administrator') {
+    alert('Somente um administrador pode cadastrar contratos.');
+    return;
+  }
+  const form = document.getElementById('new-contract-form');
+  if (!form.reportValidity()) return;
+
+  const postValue = Number(document.getElementById('new-contract-post-value').value);
+  const postCount = Number(document.getElementById('new-contract-post-count').value);
+  if (!Number.isFinite(postValue) || postValue <= 0 || !Number.isInteger(postCount) || postCount < 1) {
+    document.getElementById('contract-management-status').textContent =
+      'Informe um valor base do posto maior que zero e uma quantidade inteira de postos.';
+    return;
+  }
+
+  if (!saveCompetence()) return;
+  const previousId = activeContractId;
+  captureActiveContract();
+
+  const id = crypto.randomUUID();
+  const contractNumber = document.getElementById('new-contract-number').value.trim();
+  const bid = document.getElementById('new-contract-bid').value.trim();
+  const metadata = {
+    orgao: document.getElementById('cfg-orgao').value.trim(),
+    empresa: document.getElementById('new-contract-company').value.trim(),
+    cnpj: document.getElementById('new-contract-cnpj').value.trim(),
+    contrato: `Contrato ${contractNumber} (Pregão ${bid})`,
+    pregao: bid,
+    processo: document.getElementById('new-contract-process').value.trim(),
+    objeto: document.getElementById('new-contract-object').value.trim(),
+    vigenciaInicio: document.getElementById('new-contract-start').value,
+    vigenciaFim: document.getElementById('new-contract-end').value,
+    gestor: document.getElementById('new-contract-manager').value.trim(),
+    editalRef: document.getElementById('new-contract-legal-ref').value.trim()
+  };
+  if (metadata.vigenciaInicio && metadata.vigenciaFim &&
+      metadata.vigenciaFim < metadata.vigenciaInicio) {
+    document.getElementById('contract-management-status').textContent =
+      'O fim da vigência não pode ser anterior ao início.';
+    return;
+  }
+
+  contractRegistry[id] = {
+    id,
+    status: 'active',
+    metadata,
+    materialsTemplate: INITIAL_MATERIALS.map((material) => ({
+      ...material,
+      qtdAno: 0,
+      vu: 0,
+      qtdMes: 0
+    })),
+    activeCompetenceKey: '',
+    competences: {},
+    employees: [],
+    anexoIXWorkbook: null
+  };
+  activeContractId = id;
+  competenceArchive = {};
+  activeCompetenceKey = '';
+  employeeRegistry = [];
+  anexoIXSheets = [];
+  anexoIXSourceName = '';
+  state = {
+    materials: INITIAL_MATERIALS.map((material) => ({
+      ...material,
+      qtdAno: 0,
+      vu: 0,
+      qtdMes: 0
+    })),
+    quality: JSON.parse(JSON.stringify(QUALITY_QUESTIONS)),
+    scheduleRecords: [],
+    invoices: [],
+    summary: {}
+  };
+
+  applyContractMetadataToForm({
+    ...metadata,
+    contrato: metadata.contrato
+  });
+  document.getElementById('cfg-mes').value = getCompetenceLabelForDate(metadata.vigenciaInicio);
+  document.getElementById('cfg-dias-faturados').value = 30;
+  document.getElementById('cfg-dias-uteis').value = 22;
+  document.getElementById('cfg-min-dia').value = 480;
+  document.getElementById('cfg-valor-posto').value = postValue;
+  document.getElementById('cfg-qtd-postos').value = postCount;
+  document.getElementById('cfg-tolerancia').value = 15;
+  document.getElementById('cfg-modo-jornada').value = 'tolerancia';
+  document.getElementById('vt-dif-mensal').value = 0;
+  document.getElementById('vt-dias-descontar').value = 0;
+  document.getElementById('creche-dif-mensal').value = 0;
+  document.getElementById('creche-valor-pago').value = 0;
+  document.getElementById('vt-obs').value = '';
+  document.getElementById('imr-ind1').value = 10;
+  document.getElementById('imr-ind2').value = 20;
+  document.getElementById('imr-ind3').value = 25;
+  document.getElementById('imr-ind4').value = 20;
+  document.getElementById('imr-comentario').value = '';
+
+  const label = document.getElementById('cfg-mes').value;
+  const key = competenceKey(label);
+  activeCompetenceKey = key;
+  competenceArchive[key] = {
+    label,
+    updatedAt: new Date().toISOString(),
+    fields: getCompetenceFieldValues(),
+    state: JSON.parse(JSON.stringify(state))
+  };
+  contractRegistry[id].activeCompetenceKey = key;
+  contractRegistry[id].competences = competenceArchive;
+  contractRegistry[id].employees = employeeRegistry;
+
+  try {
+    applyContractDataToLocal(contractRegistry[id]);
+    form.reset();
+    initializeLocalApplication();
+    persistLocalContractCatalog();
+    renderContractSelector();
+    setRolePermissions(currentUserRole);
+    queueSharedStateSave();
+    document.getElementById('contract-management-status').textContent =
+      `Contrato de ${metadata.empresa} cadastrado com dados operacionais separados.`;
+    navigateTo('visao-geral');
+  } catch (error) {
+    console.error('Não foi possível cadastrar o contrato:', error);
+    delete contractRegistry[id];
+    activeContractId = previousId;
+    if (contractRegistry[previousId]) {
+      try {
+        applyContractDataToLocal(contractRegistry[previousId]);
+        initializeLocalApplication();
+        persistLocalContractCatalog();
+        renderContractSelector();
+        setRolePermissions(currentUserRole);
+      } catch (restoreError) {
+        console.error('Não foi possível restaurar o contrato anterior após a falha:', restoreError);
+      }
+    }
+    document.getElementById('contract-management-status').textContent =
+      `Falha ao cadastrar o contrato: ${error.message || 'erro desconhecido'}.`;
+  }
+}
+
+async function callUserManagement(payload) {
+  if (!supabaseClient || currentUserRole !== 'administrator') {
+    throw new Error('Somente um administrador autenticado pode gerenciar usuários.');
+  }
+  const { data, error } = await supabaseClient.functions.invoke('manage-app-users', { body: payload });
+  if (error) {
+    let message = error.message || 'A função de gestão de usuários não respondeu.';
+    if (error.context && typeof error.context.json === 'function') {
+      try {
+        const responseBody = await error.context.json();
+        if (responseBody?.error) message = responseBody.error;
+      } catch {
+        // Keep the Functions client error when the response has no JSON body.
+      }
+    }
+    throw new Error(message);
+  }
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
+
+function formatSignInDate(value) {
+  if (!value) return 'Nunca';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString('pt-BR');
+}
+
+function renderAppUsers(users) {
+  const body = document.getElementById('app-user-list-body');
+  body.replaceChildren();
+  users.forEach((user) => {
+    const row = document.createElement('tr');
+    const email = document.createElement('td');
+    email.textContent = user.email || 'E-mail não informado';
+    const lastSignIn = document.createElement('td');
+    lastSignIn.textContent = formatSignInDate(user.lastSignInAt);
+    const roleCell = document.createElement('td');
+    const roleSelect = document.createElement('select');
+    roleSelect.setAttribute('aria-label', `Nível de acesso de ${user.email}`);
+    Object.entries(APP_ROLE_LABELS).forEach(([value, label]) => {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = label;
+      roleSelect.appendChild(option);
+    });
+    roleSelect.value = user.role || 'fiscal_editor';
+    roleSelect.dataset.currentRole = roleSelect.value;
+    roleSelect.disabled = user.email?.toLowerCase() === 'francisco.sousa@ifc.edu.br';
+    roleSelect.addEventListener('change', () => updateAppUserRole(user.id, roleSelect));
+    roleCell.appendChild(roleSelect);
+    row.append(email, lastSignIn, roleCell);
+    body.appendChild(row);
+  });
+}
+
+async function loadAppUsers() {
+  const status = document.getElementById('user-management-status');
+  if (currentUserRole !== 'administrator') return false;
+  status.textContent = 'Carregando usuários...';
+  try {
+    const result = await callUserManagement({ action: 'list' });
+    if (!Array.isArray(result?.users)) throw new Error('A resposta da função não contém a lista de usuários.');
+    renderAppUsers(result.users);
+    status.textContent = `${result.users.length} usuário(s) carregado(s).`;
+    status.style.color = 'var(--muted)';
+    return true;
+  } catch (error) {
+    console.error('Não foi possível carregar os usuários do aplicativo:', error);
+    status.textContent = `Falha ao carregar usuários: ${error.message}`;
+    status.style.color = 'var(--danger)';
+    return false;
+  }
+}
+
+async function inviteAppUser(event) {
+  event.preventDefault();
+  const form = document.getElementById('invite-user-form');
+  if (!form.reportValidity()) return;
+  const submit = document.getElementById('invite-user-submit');
+  const status = document.getElementById('user-management-status');
+  submit.disabled = true;
+  status.textContent = 'Enviando convite e atribuindo o nível de acesso...';
+  status.style.color = 'var(--muted)';
+  try {
+    const result = await callUserManagement({
+      action: 'invite',
+      email: document.getElementById('invite-user-email').value.trim(),
+      role: document.getElementById('invite-user-role').value
+    });
+    form.reset();
+    const refreshed = await loadAppUsers();
+    status.textContent = `Convite enviado para ${result.user.email}. O usuário receberá o nível ${APP_ROLE_LABELS[result.user.role]}.${refreshed ? '' : ' Não foi possível atualizar a lista.'}`;
+    status.style.color = refreshed ? 'var(--muted)' : 'var(--danger)';
+  } catch (error) {
+    console.error('Não foi possível convidar o usuário:', error);
+    status.textContent = `Falha ao convidar usuário: ${error.message}`;
+    status.style.color = 'var(--danger)';
+  } finally {
+    submit.disabled = false;
+  }
+}
+
+async function updateAppUserRole(userId, select) {
+  const previousRole = select.dataset.currentRole;
+  select.disabled = true;
+  const status = document.getElementById('user-management-status');
+  status.textContent = 'Salvando nível de acesso...';
+  status.style.color = 'var(--muted)';
+  try {
+    await callUserManagement({ action: 'set-role', userId, role: select.value });
+    select.dataset.currentRole = select.value;
+    status.textContent = `Nível atualizado para ${APP_ROLE_LABELS[select.value]}.`;
+  } catch (error) {
+    select.value = previousRole;
+    console.error('Não foi possível atualizar o nível de acesso:', error);
+    status.textContent = `Falha ao atualizar nível: ${error.message}`;
+    status.style.color = 'var(--danger)';
+  } finally {
+    select.disabled = false;
+  }
 }
 
 async function fetchSharedRow() {
@@ -1447,6 +2214,19 @@ async function fetchSharedRow() {
   return data;
 }
 
+async function fetchCurrentAppRole(user) {
+  const { data, error } = await supabaseClient
+    .from(APP_ROLE_TABLE)
+    .select('role')
+    .eq('user_id', user.id)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data || !APP_ROLE_LABELS[data.role]) {
+    throw new Error('Sua conta ainda não tem um nível de acesso. Peça ao administrador para configurar os papéis no Supabase.');
+  }
+  return data.role;
+}
+
 async function loadSharedApplication(user) {
   if (sharedLoadPromise) return sharedLoadPromise;
   if (sharedStateReady && sharedUser?.id === user.id) return;
@@ -1455,13 +2235,23 @@ async function loadSharedApplication(user) {
   showAuthScreen(user);
   setAuthStatus('Carregando os dados compartilhados...');
   sharedLoadPromise = (async () => {
+    currentUserRole = await fetchCurrentAppRole(user);
     const row = await fetchSharedRow();
     let sharedRowExists = Boolean(row);
     if (row) {
       applySharedSnapshot(row.payload);
       sharedUpdatedAt = row.updated_at;
     } else {
-      initializeLocalApplication();
+      if (currentUserRole !== 'administrator') {
+        throw new Error('Ainda não há dados compartilhados. Um administrador precisa inicializar o sistema.');
+      }
+      if (!restoreLocalContractCatalog()) {
+        initializeLocalApplication();
+        ensureCurrentContractFromLegacyData();
+      } else {
+        initializeLocalApplication();
+      }
+      persistLocalContractCatalog();
       const { data, error } = await supabaseClient
         .from(SHARED_STATE_TABLE)
         .insert({
@@ -1488,7 +2278,14 @@ async function loadSharedApplication(user) {
     sharedStateReady = true;
     showApplication();
     setStorageStatus(`Dados sincronizados com o Supabase • ${new Date().toLocaleString('pt-BR')}`);
-    if (sharedRowExists && sharedEmployeeNamesNeedSync) queueSharedStateSave();
+    if (sharedRowExists && (sharedEmployeeNamesNeedSync || sharedSnapshotNeedsUpgrade)) {
+      if (sharedSnapshotNeedsUpgrade && currentUserRole !== 'administrator') {
+        setStorageStatus('O formato dos dados precisa ser atualizado pelo administrador. O sistema está em modo de consulta até essa atualização.', true);
+      } else if (currentUserRole !== 'consultation') {
+        queueSharedStateSave();
+        if (currentUserRole === 'administrator') sharedSnapshotNeedsUpgrade = false;
+      }
+    }
     sharedEmployeeNamesNeedSync = false;
   })();
 
@@ -1500,7 +2297,14 @@ async function loadSharedApplication(user) {
 }
 
 function queueSharedStateSave() {
-  if (!sharedStateReady) return false;
+  try {
+    persistLocalContractCatalog();
+  } catch (error) {
+    console.error('Falha ao salvar o catálogo de contratos localmente:', error);
+    setStorageStatus(`Falha ao salvar os contratos neste navegador: ${error.message || 'erro desconhecido'}.`, true);
+    return false;
+  }
+  if (!sharedStateReady || currentUserRole === 'consultation') return false;
   if (sharedSaveBlocked) {
     setStorageStatus('Há alterações de outra pessoa. Recarregue a página para evitar sobrescrever os dados.', true);
     return true;
@@ -1670,7 +2474,13 @@ async function initializeStorage() {
   });
 
   if (!SUPABASE_PUBLISHABLE_KEY) {
-    initializeLocalApplication();
+    if (!restoreLocalContractCatalog()) {
+      initializeLocalApplication();
+      ensureCurrentContractFromLegacyData();
+    } else {
+      initializeLocalApplication();
+    }
+    persistLocalContractCatalog();
     showApplication();
     setStorageStatus('Modo local: adicione a chave pública do Supabase ao arquivo index.html para ativar a sincronização.', true);
     return;
@@ -1688,6 +2498,7 @@ async function initializeStorage() {
       sharedStateReady = false;
       sharedSaveBlocked = false;
       sharedUser = null;
+      currentUserRole = '';
       showAuthScreen();
       showLoginForm();
       setAuthStatus('Sessão encerrada.');
@@ -2061,7 +2872,7 @@ function updateAllUI() {
   const s = state.summary;
 
   // Header & Top KPIs
-  document.getElementById('header-ref-badge').textContent = `Ref: ${document.getElementById('cfg-mes').value} (${s.diasFaturados} dias)`;
+  updateContractHeader();
   document.getElementById('kpi-base-mensal').textContent = fmtBRL(s.valorMensalMedido);
   document.getElementById('kpi-proporcional-sub').textContent = `Proporcional (${s.diasFaturados}/30 dias): ${fmtBRL(s.valorProporcionalMes)}`;
   document.getElementById('kpi-glosa-faltas').textContent = `- ${fmtBRL(s.totalGlosaFaltas)}`;
@@ -3222,15 +4033,28 @@ function renderPDFPreview() {
   const s = state.summary;
   if (!s.empMap) return;
 
-  const orgao = document.getElementById('cfg-orgao').value;
-  const empresa = document.getElementById('cfg-empresa').value;
-  const cnpj = document.getElementById('cfg-cnpj').value;
-  const contrato = document.getElementById('cfg-contrato').value;
-  const gestor = document.getElementById('cfg-gestor').value;
-  const mes = document.getElementById('cfg-mes').value;
-  const editalRef = document.getElementById('cfg-edital-ref').value;
-  const vtObs = document.getElementById('vt-obs').value;
-  const comentarioIMR = document.getElementById('imr-comentario').value || "Sem ocorrências impeditivas no período avaliado.";
+  const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[character]);
+  const orgao = escapeHTML(document.getElementById('cfg-orgao').value);
+  const empresa = escapeHTML(document.getElementById('cfg-empresa').value);
+  const cnpj = escapeHTML(document.getElementById('cfg-cnpj').value);
+  const contrato = escapeHTML(document.getElementById('cfg-contrato').value);
+  const gestor = escapeHTML(document.getElementById('cfg-gestor').value);
+  const mes = escapeHTML(document.getElementById('cfg-mes').value);
+  const editalRef = escapeHTML(document.getElementById('cfg-edital-ref').value);
+  const pregao = escapeHTML(document.getElementById('cfg-pregao').value);
+  const processo = escapeHTML(document.getElementById('cfg-processo').value);
+  const objeto = escapeHTML(document.getElementById('cfg-objeto').value);
+  const vigenciaInicio = escapeHTML(document.getElementById('cfg-vigencia-inicio').value);
+  const vigenciaFim = escapeHTML(document.getElementById('cfg-vigencia-fim').value);
+  const vtObs = escapeHTML(document.getElementById('vt-obs').value);
+  const comentarioIMR = escapeHTML(document.getElementById('imr-comentario').value || "Sem ocorrências impeditivas no período avaliado.");
+  const contractDetails = [
+    pregao ? `Pregão ${pregao}` : '',
+    processo ? `Processo ${processo}` : '',
+    vigenciaInicio || vigenciaFim ? `Vigência: ${vigenciaInicio || '—'} a ${vigenciaFim || '—'}` : ''
+  ].filter(Boolean).join(' • ');
 
   let html = '';
 
@@ -3262,6 +4086,7 @@ function renderPDFPreview() {
           <div class="pdf-meta"><strong>Competência:</strong><br>${mes}</div>
         </div>
         <div style="font-size:9pt; margin-bottom:0.6rem;"><strong>Empresa:</strong> ${empresa} • <strong>CNPJ:</strong> ${cnpj}</div>
+        <div style="font-size:8pt; margin-bottom:0.6rem;">${contractDetails}${objeto ? `<br><strong>Objeto:</strong> ${objeto}` : ''}</div>
         <table class="pdf-table">
           <thead>
             <tr>
@@ -3310,6 +4135,13 @@ function renderPDFPreview() {
           <tr>
             <th>Fiscalização / Gestão:</th><td colspan="3">${gestor}</td>
           </tr>
+          <tr>
+            <th>Pregão / Processo:</th><td colspan="3">${[pregao ? `Pregão ${pregao}` : '', processo].filter(Boolean).join(' • ') || '—'}</td>
+          </tr>
+          <tr>
+            <th>Vigência:</th><td colspan="3">${vigenciaInicio || vigenciaFim ? `${vigenciaInicio || '—'} a ${vigenciaFim || '—'}` : '—'}</td>
+          </tr>
+          ${objeto ? `<tr><th>Objeto:</th><td colspan="3">${objeto}</td></tr>` : ''}
         </table>
 
         <div class="pdf-section-title">1. MEMÓRIA DE CÁLCULO INTEGRADA (ANEXO IX ➔ JORNADA ➔ VT/CRECHE ➔ IMR)</div>
@@ -3393,6 +4225,9 @@ function renderPDFPreview() {
 
         <table class="pdf-table">
           <tr><th>Gestor/Responsável:</th><td>${gestor}</td><th>Contratada:</th><td>${empresa}</td></tr>
+          <tr><th>Pregão / Processo:</th><td colspan="3">${[pregao ? `Pregão ${pregao}` : '', processo].filter(Boolean).join(' • ') || '—'}</td></tr>
+          <tr><th>Vigência:</th><td colspan="3">${vigenciaInicio || vigenciaFim ? `${vigenciaInicio || '—'} a ${vigenciaFim || '—'}` : '—'}</td></tr>
+          ${objeto ? `<tr><th>Objeto:</th><td colspan="3">${objeto}</td></tr>` : ''}
           <tr><td colspan="4" style="font-size:7.8pt; background:#f5f7f6;"><strong>Legenda:</strong> O = Ótimo &nbsp;|&nbsp; B = Bom &nbsp;|&nbsp; R = Regular &nbsp;|&nbsp; I = Insatisfatório &nbsp;|&nbsp; N = Não se aplica / Não sei responder</td></tr>
         </table>
 
@@ -3599,18 +4434,21 @@ function activateTab(tabId) {
   targetPanel.classList.add('active');
   const activeLink = document.querySelector(`#main-nav a[data-tab="${cleanId}"]`);
   if (activeLink) activeLink.classList.add('active');
+  if (cleanId === 'funcionarias') {
+    renderContractRegistry();
+    if (currentUserRole === 'administrator') loadAppUsers();
+  }
 }
 
 window.addEventListener('hashchange', () => activateTab(window.location.hash));
 
 function exportAllJSON() {
-  saveCompetence();
+  if (currentUserRole !== 'consultation') saveCompetence();
+  const sharedSnapshot = getSharedSnapshot();
   const blob = new Blob([JSON.stringify({
     exportedAt: new Date().toISOString(),
-    activeCompetenceKey,
-    competences: competenceArchive,
-    employees: employeeRegistry,
-    anexoIXWorkbook: anexoIXSheets.length ? { sourceName: anexoIXSourceName, sheets: anexoIXSheets } : null
+    activeContractId,
+    ...sharedSnapshot
   }, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -3621,6 +4459,10 @@ function exportAllJSON() {
 }
 
 function resetToNov2026Defaults(skipConfirm = false) {
+  if (activeContractId && activeContractId !== 'contrato-atual') {
+    alert('Os dados de exemplo pertencem ao contrato atual e não podem ser carregados em outro contrato.');
+    return;
+  }
   if (!skipConfirm && !confirm("Restaurar os dados de exemplo de Novembro/2026? As informações da competência atual serão mantidas no histórico.")) return;
   if (!skipConfirm) saveCompetence();
   document.getElementById('cfg-mes').value = "Novembro/2026";
@@ -3757,9 +4599,12 @@ function getCompetenceFieldValues() {
     'csv-file-input', 'mat-search', 'filter-emp-select', 'pdf-doc-type', 'employee-name-input',
     'invoice-ocr-text', 'invoice-import-status', 'invoice-list-body'
   ]);
+  const contractFieldIds = new Set(Object.values(CONTRACT_METADATA_FIELD_IDS));
   const values = {};
   document.querySelectorAll('input[id], select[id], textarea[id]').forEach((field) => {
-    if (!excludedIds.has(field.id) && !INVOICE_STAGING_FIELD_IDS.has(field.id) && !field.readOnly) {
+    if (!excludedIds.has(field.id) && !contractFieldIds.has(field.id) &&
+        !INVOICE_STAGING_FIELD_IDS.has(field.id) && !field.readOnly &&
+        !field.closest('#contract-management-card') && !field.closest('#access-management-card')) {
       values[field.id] = field.value;
     }
   });
@@ -3939,7 +4784,8 @@ function startNextCompetence() {
   document.getElementById('creche-dif-mensal').value = 0;
   document.getElementById('creche-valor-pago').value = 0;
   document.getElementById('vt-obs').value = '';
-  state.materials = INITIAL_MATERIALS.map((material) => ({
+  const materialsTemplate = contractRegistry[activeContractId]?.materialsTemplate || INITIAL_MATERIALS;
+  state.materials = materialsTemplate.map((material) => ({
     ...material,
     qtdMes: material.qtdAno / 12
   }));
@@ -3981,6 +4827,7 @@ function initializeLocalApplication() {
   renderEmployeeRegistry();
   renderCompetenceArchive();
   renderInvoiceItemRows();
+  renderContractSelector();
   if (!applicationListenersAttached) {
     document.querySelectorAll('input[id], select[id], textarea[id]').forEach((field) => {
       field.addEventListener('input', () => {
@@ -3991,6 +4838,7 @@ function initializeLocalApplication() {
     document.getElementById('cfg-mes').addEventListener('change', keepOnlyCurrentMonthSchedule);
     applicationListenersAttached = true;
   }
+  setRolePermissions(currentUserRole);
   if (window.location.hash) activateTab(window.location.hash);
 }
 
