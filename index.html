@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sistema de Fiscalização & Medição IMR — IFC Campus São Bento do Sul</title>
+  <title>Sistema de Gestão de Contrato — IFC Campus São Bento do Sul</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -369,7 +369,7 @@
 
 <section id="auth-screen" hidden>
   <div id="auth-card" class="card">
-    <h1 style="font-size:1.2rem; margin-bottom:0.5rem;">SGF-IMR • Acesso compartilhado</h1>
+    <h1 style="font-size:1.2rem; margin-bottom:0.5rem;">Sistema de Gestão de Contrato</h1>
     <p style="font-size:0.86rem; color:var(--muted); margin-bottom:1rem;">
       Entre com sua conta autorizada para consultar e atualizar os dados compartilhados.
     </p>
@@ -398,7 +398,7 @@
         <span></span><span></span><span></span>
       </div>
       <div>
-        <h1>SGF-IMR • Fiscalização e Medição Contratual</h1>
+        <h1>Sistema de Gestão de Contrato</h1>
         <p>IFC — Campus São Bento do Sul • Pregão 429/2026 • Marke Soluções Urbanas e Ambientais Ltda</p>
       </div>
     </div>
@@ -3447,7 +3447,7 @@ function downloadGeneratedPDF() {
   const type = document.getElementById('pdf-doc-type').value;
   const opt = {
     margin: 0,
-    filename: `SGF_IMR_IFC_${type}_${mes}.pdf`,
+    filename: `Sistema_Gestao_Contrato_IFC_${type}_${mes}.pdf`,
     image: { type: 'jpeg', quality: 0.98 },
     html2canvas: { scale: 2, useCORS: true },
     jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }

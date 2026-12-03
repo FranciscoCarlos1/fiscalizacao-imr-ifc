@@ -1,4 +1,4 @@
-# SGF-IMR — Sistema Integrado de Fiscalização, Jornada e Medição (IMR)
+# Sistema de Gestão de Contrato — Fiscalização, Jornada e Medição (IMR)
 **IFC — Campus São Bento do Sul • Pregão nº 429/2026 • Contratada: Marke Soluções Urbanas e Ambientais Ltda**
 
 Aplicação web estática (100% client-side, pronta para hospedagem gratuita no **GitHub Pages**) que integra automaticamente as planilhas de fiscalização contratual:
