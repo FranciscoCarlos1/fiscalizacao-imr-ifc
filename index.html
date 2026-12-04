@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sistema Gestão de Contrato — IFC Campus São Bento do Sul</title>
+  <title>SIGEC — IFC Campus São Bento do Sul</title>
   <link rel="icon" type="image/png" sizes="32x32" href="img/sigec-favicon-32.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -40,12 +40,12 @@
       line-height: 1.45;
     }
 
-    /* Header Estilo Institucional / GitHub Pages */
+    /* Cabeçalho Institucional Compacto */
     header {
       background: linear-gradient(135deg, var(--ifc-green-dark) 0%, var(--ifc-green) 100%);
       color: #fff;
-      padding: 1.25rem 1.5rem 0;
-      box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+      padding: 0.65rem 1.25rem 0;
+      box-shadow: 0 4px 16px rgba(16, 56, 27, 0.2);
       position: sticky;
       top: 0;
       z-index: 100;
@@ -57,32 +57,134 @@
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 1rem;
-      padding-bottom: 1rem;
+      gap: 0.6rem;
+      padding-bottom: 0.55rem;
     }
     .brand {
       display: flex;
       align-items: center;
-      gap: 0.9rem;
+      gap: 0.7rem;
     }
     .brand-badge {
-      width: 44px;
-      height: 44px;
+      width: 38px;
+      height: 38px;
       background: #fff;
       border-radius: 10px;
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 3px;
-      padding: 6px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+      gap: 2px;
+      padding: 5px;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.22);
+      flex: 0 0 38px;
     }
     .brand-badge span { background: var(--ifc-green); border-radius: 2px; }
     .brand-badge span:first-child { background: var(--ifc-red); border-radius: 50%; }
     .brand-badge span:nth-child(3),
     .brand-badge span:nth-child(6),
     .brand-badge span:nth-child(9) { background: transparent; }
-    .brand h1 { font-size: 1.15rem; font-weight: 800; letter-spacing: -0.02em; }
-    .brand p { font-size: 0.78rem; opacity: 0.88; }
+    .brand h1 { font-size: 1.05rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+    .brand p { font-size: 0.74rem; opacity: 0.9; margin-top: 0.08rem; }
+
+    .header-contract-bar {
+      max-width: 1360px;
+      margin: 0 auto 0.45rem;
+      padding: 0.35rem 0.7rem;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-size: 0.74rem;
+    }
+    .header-contract-info {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .header-competence-box {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .header-competence-select {
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      border-radius: 6px;
+      padding: 0.22rem 0.48rem;
+      font-size: 0.74rem;
+      font-weight: 600;
+    }
+    .header-competence-select option {
+      background: var(--ifc-green-dark);
+      color: #fff;
+    }
+
+    .user-menu-wrap {
+      position: relative;
+    }
+    .user-menu-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.38rem;
+      background: rgba(255, 255, 255, 0.15);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 999px;
+      padding: 0.32rem 0.68rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .user-menu-trigger:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+    .user-menu-dropdown {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 0.35rem);
+      min-width: 225px;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 10px 26px rgba(16, 56, 27, 0.2);
+      padding: 0.55rem;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .user-menu-meta {
+      padding: 0.3rem 0.45rem;
+      font-size: 0.74rem;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      overflow-wrap: anywhere;
+    }
+    .user-menu-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      border-radius: 6px;
+      padding: 0.42rem 0.5rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .user-menu-item:hover {
+      background: var(--ifc-green-light);
+      color: var(--ifc-green-dark);
+    }
 
     .header-actions {
       display: flex;
@@ -93,13 +195,13 @@
     .pill-ref {
       background: rgba(255,255,255,0.14);
       border: 1px solid rgba(255,255,255,0.25);
-      padding: 0.35rem 0.75rem;
+      padding: 0.32rem 0.68rem;
       border-radius: 999px;
-      font-size: 0.78rem;
+      font-size: 0.74rem;
       font-weight: 600;
     }
 
-    /* Navigation Tabs (Hash-based como GitHub Pages) */
+    /* Navigation Tabs */
     nav.tabs {
       max-width: 1360px;
       margin: 0 auto;
@@ -110,20 +212,23 @@
     }
     nav.tabs::-webkit-scrollbar { display: none; }
     nav.tabs a {
-      color: rgba(255,255,255,0.82);
+      color: rgba(255,255,255,0.86);
       text-decoration: none;
-      font-size: 0.75rem;
+      font-size: 0.76rem;
       font-weight: 600;
-      padding: 0.65rem 0.45rem;
+      padding: 0.52rem 0.58rem;
       border-bottom: 3px solid transparent;
       white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.32rem;
       transition: all 0.2s;
     }
     nav.tabs a:hover { color: #fff; background: rgba(255,255,255,0.08); border-radius: 6px 6px 0 0; }
     nav.tabs a.active {
       color: #fff;
       border-bottom-color: #7ee787;
-      background: rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.14);
       border-radius: 6px 6px 0 0;
     }
     nav.tabs a[data-tab="funcionarias"] {
@@ -136,9 +241,9 @@
     }
     @media (max-width: 1360px) and (min-width: 769px) {
       nav.tabs a {
-        font-size: 0.66rem;
-        padding-left: 0.3rem;
-        padding-right: 0.3rem;
+        font-size: 0.68rem;
+        padding-left: 0.35rem;
+        padding-right: 0.35rem;
       }
     }
 
@@ -380,11 +485,38 @@
       min-height: 100vh;
       display: grid;
       place-items: center;
-      padding: 1rem;
+      padding: 1.25rem;
+      background:
+        radial-gradient(circle at top right, rgba(25, 81, 40, 0.14), transparent 45%),
+        radial-gradient(circle at bottom left, rgba(16, 56, 27, 0.12), transparent 45%),
+        var(--bg);
     }
-    #login-form { display: flex; flex-direction: column; gap: 0.75rem; }
+    #login-form { display: flex; flex-direction: column; gap: 0.85rem; }
     [hidden] { display: none !important; }
-    #auth-card { width: min(100%, 440px); }
+    #auth-card {
+      width: min(100%, 440px);
+      padding: 1.5rem;
+      border-radius: 16px;
+      border-top: 4px solid var(--ifc-green);
+      box-shadow: 0 12px 32px rgba(16, 56, 27, 0.12);
+    }
+    .auth-logo-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 0.65rem;
+      padding-bottom: 1rem;
+      margin-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .auth-logo-img {
+      display: block;
+      max-width: 210px;
+      width: 100%;
+      height: auto;
+      margin: 0 auto;
+    }
     #auth-status { min-height: 1.25rem; margin: 0.75rem 0; color: var(--muted); font-size: 0.82rem; }
     #auth-status.error { color: var(--danger); }
 
@@ -398,12 +530,12 @@
     @media (max-width: 768px) {
       header {
         position: static;
-        padding: 1rem 0.75rem 0;
+        padding: 0.75rem 0.75rem 0;
       }
       .header-top {
         align-items: stretch;
-        gap: 0.75rem;
-        padding-bottom: 0.75rem;
+        gap: 0.65rem;
+        padding-bottom: 0.65rem;
       }
       .brand {
         flex: 1 1 100%;
@@ -436,6 +568,9 @@
         justify-content: center;
         white-space: normal;
       }
+      .user-menu-wrap { grid-column: 1 / -1; }
+      .user-menu-trigger { width: 100%; justify-content: space-between; min-height: 2.5rem; }
+      .user-menu-dropdown { left: 0; right: 0; min-width: 0; }
       nav.tabs {
         margin: 0 -0.75rem;
         padding: 0 0.5rem;
@@ -462,13 +597,13 @@
     }
 
     @media (max-width: 480px) {
-      header { padding: 0.75rem 0.6rem 0; }
+      header { padding: 0.65rem 0.6rem 0; }
       .brand { gap: 0.6rem; }
       .brand-badge {
-        flex: 0 0 38px;
-        width: 38px;
-        height: 38px;
-        padding: 5px;
+        flex: 0 0 36px;
+        width: 36px;
+        height: 36px;
+        padding: 4px;
         gap: 2px;
       }
       .brand h1 { font-size: 1rem; }
@@ -497,10 +632,13 @@
 
 <section id="auth-screen" hidden>
   <div id="auth-card" class="card">
-    <h1 style="font-size:1.2rem; margin-bottom:0.5rem;">Sistema Gestão de Contrato</h1>
-    <p style="font-size:0.86rem; color:var(--muted); margin-bottom:1rem;">
-      Entre com sua conta autorizada para consultar e atualizar os dados compartilhados.
-    </p>
+    <div class="auth-logo-wrap">
+      <img src="img/logo-ifc-sbs.png" alt="IFC — Campus São Bento do Sul" class="auth-logo-img" />
+      <h1 style="font-size:1.25rem; font-weight:800; color:var(--ifc-green-dark);">SIGEC</h1>
+      <p style="font-size:0.84rem; color:var(--muted);">
+        Entre com sua conta autorizada para consultar e atualizar os dados compartilhados.
+      </p>
+    </div>
     <form id="login-form" class="form-grid">
       <div class="field">
         <label for="login-email">E-mail</label>
@@ -543,30 +681,62 @@
         <span></span><span></span><span></span>
       </div>
       <div>
-        <h1>Sistema Gestão de Contrato</h1>
+        <h1>SIGEC</h1>
         <p id="header-contract-summary">IFC — Campus São Bento do Sul • Contrato 180/2026 • Marke Soluções Urbanas e Ambientais Ltda</p>
       </div>
     </div>
     <div class="header-actions">
       <label for="contract-select" hidden>Contrato</label>
       <select id="contract-select" class="btn btn-secondary btn-sm" aria-label="Contrato selecionado" onchange="switchContract(this.value)" hidden></select>
-      <span class="pill-ref" id="header-ref-badge">Ref: Novembro/2026 (8 dias)</span>
+      <span class="pill-ref" id="header-ref-badge" hidden>Ref: Novembro/2026 (8 dias)</span>
       <span class="pill-ref" id="current-role-badge" hidden></span>
       <span class="pill-ref" id="shared-user-badge" hidden></span>
+      <div id="user-menu-wrap" class="user-menu-wrap" hidden>
+        <button id="user-menu-trigger" class="user-menu-trigger" type="button" aria-expanded="false" aria-controls="user-menu-dropdown" onclick="toggleUserMenu(event)">
+          <span aria-hidden="true">👤</span>
+          <span id="user-menu-label">Administrador</span>
+          <span aria-hidden="true">▾</span>
+        </button>
+        <div id="user-menu-dropdown" class="user-menu-dropdown" role="menu" hidden>
+          <div id="user-menu-email" class="user-menu-meta"></div>
+          <button type="button" class="user-menu-item" role="menuitem" onclick="closeUserMenu(); navigateTo('funcionarias');">
+            <span aria-hidden="true">👥</span>
+            <span>Cadastro e acessos</span>
+          </button>
+          <button id="user-menu-signout" type="button" class="user-menu-item" role="menuitem" onclick="closeUserMenu(); signOutSharedUser();">
+            <span aria-hidden="true">🚪</span>
+            <span>Sair</span>
+          </button>
+        </div>
+      </div>
       <button id="header-signout-button" class="btn btn-secondary btn-sm" type="button" onclick="signOutSharedUser()" hidden>Sair</button>
       <button id="restore-example-button" class="btn btn-secondary btn-sm" onclick="resetToNov2026Defaults()" title="Restaurar os dados de exemplo de Novembro/2026">↺ Exemplo Nov/26</button>
       <button class="btn btn-primary btn-sm" onclick="navigateTo('relatorios')">📄 Gerar PDFs & Conferência NF</button>
     </div>
   </div>
 
+  <div class="header-contract-bar" id="header-contract-bar">
+    <div class="header-contract-info">
+      <strong id="header-contract-number">Contrato nº 180/2026</strong>
+      <span aria-hidden="true">•</span>
+      <span id="header-contract-company">Marke Soluções Urbanas e Ambientais Ltda.</span>
+      <span aria-hidden="true">•</span>
+      <span id="header-contract-unit">IFC — Campus São Bento do Sul</span>
+    </div>
+    <div class="header-competence-box">
+      <label for="header-competence-select" style="font-weight:600; opacity:0.92;">Competência:</label>
+      <select id="header-competence-select" class="header-competence-select" aria-label="Seletor de competência" onchange="onHeaderCompetenceChange(this.value)"></select>
+    </div>
+  </div>
+
   <nav class="tabs" id="main-nav">
-    <a href="#funcionarias" data-tab="funcionarias">👥 Cadastro de funcionárias</a>
-    <a href="#visao-geral" data-tab="visao-geral" class="active">1. Visão Geral & Fluxo</a>
-    <a href="#jornada" data-tab="jornada">2. Jornada & Ponto (CSV)</a>
-    <a href="#materiais" data-tab="materiais">3. Materiais & Custos (Anexo IX)</a>
-    <a href="#imr-avaliacao" data-tab="imr-avaliacao">4. Avaliação IMR (5 Indicadores)</a>
-    <a href="#vt-nf" data-tab="vt-nf">5. Apuração VT / Creche & NF</a>
-    <a href="#relatorios" data-tab="relatorios">6. Exportar PDFs (Modelo Oficial)</a>
+    <a href="#visao-geral" data-tab="visao-geral" class="active"><span aria-hidden="true">📊</span><span>Visão Geral</span></a>
+    <a href="#jornada" data-tab="jornada"><span aria-hidden="true">⏱️</span><span>Jornada</span></a>
+    <a href="#materiais" data-tab="materiais"><span aria-hidden="true">🧴</span><span>Materiais</span></a>
+    <a href="#imr-avaliacao" data-tab="imr-avaliacao"><span aria-hidden="true">📋</span><span>IMR</span></a>
+    <a href="#vt-nf" data-tab="vt-nf"><span aria-hidden="true">🧾</span><span>Apuração</span></a>
+    <a href="#relatorios" data-tab="relatorios"><span aria-hidden="true">📄</span><span>Relatórios</span></a>
+    <a href="#funcionarias" data-tab="funcionarias"><span aria-hidden="true">👥</span><span>Funcionárias</span></a>
   </nav>
 </header>
 
@@ -1626,6 +1796,57 @@ let passwordRecoveryMode =
 let sharedEmployeeNamesNeedSync = false;
 let sharedSnapshotNeedsUpgrade = false;
 
+function toggleUserMenu(event) {
+  if (event) event.stopPropagation();
+  const dropdown = document.getElementById('user-menu-dropdown');
+  const trigger = document.getElementById('user-menu-trigger');
+  if (!dropdown) return;
+  const shouldOpen = dropdown.hasAttribute('hidden');
+  if (shouldOpen) {
+    dropdown.removeAttribute('hidden');
+    if (trigger) trigger.setAttribute('aria-expanded', 'true');
+  } else {
+    dropdown.setAttribute('hidden', '');
+    if (trigger) trigger.setAttribute('aria-expanded', 'false');
+  }
+}
+
+function closeUserMenu() {
+  const dropdown = document.getElementById('user-menu-dropdown');
+  const trigger = document.getElementById('user-menu-trigger');
+  if (dropdown) dropdown.setAttribute('hidden', '');
+  if (trigger) trigger.setAttribute('aria-expanded', 'false');
+}
+
+document.addEventListener('click', (event) => {
+  const wrap = document.getElementById('user-menu-wrap');
+  if (wrap && !wrap.contains(event.target)) {
+    closeUserMenu();
+  }
+});
+
+function onHeaderCompetenceChange(value) {
+  const archiveSelect = document.getElementById('competence-archive-select');
+  if (archiveSelect && typeof loadCompetenceFromArchive === 'function') {
+    archiveSelect.value = value;
+    loadCompetenceFromArchive(value);
+  }
+}
+
+function syncHeaderCompetenceOptions() {
+  const archiveSelect = document.getElementById('competence-archive-select');
+  const headerSelect = document.getElementById('header-competence-select');
+  if (!archiveSelect || !headerSelect) return;
+  headerSelect.replaceChildren();
+  Array.from(archiveSelect.options).forEach((opt) => {
+    const copy = document.createElement('option');
+    copy.value = opt.value;
+    copy.textContent = opt.textContent;
+    headerSelect.appendChild(copy);
+  });
+  headerSelect.value = archiveSelect.value;
+}
+
 function setAuthStatus(message, isError = false) {
   const status = document.getElementById('auth-status');
   status.textContent = message;
@@ -1782,6 +2003,7 @@ function restoreLocalContractCatalog() {
 }
 
 function showAuthScreen(user = null) {
+  closeUserMenu();
   document.querySelector('header').hidden = true;
   document.querySelector('main').hidden = true;
   document.getElementById('auth-screen').hidden = false;
@@ -1810,9 +2032,12 @@ function showApplication() {
   document.querySelector('header').hidden = false;
   document.querySelector('main').hidden = false;
   const online = Boolean(supabaseClient && sharedUser);
-  document.getElementById('shared-user-badge').hidden = !online;
-  document.getElementById('header-signout-button').hidden = !online;
+  document.getElementById('shared-user-badge').hidden = true;
+  document.getElementById('header-signout-button').hidden = true;
+  document.getElementById('user-menu-wrap').hidden = !online;
   document.getElementById('shared-user-badge').textContent = online ? sharedUser.email : '';
+  document.getElementById('user-menu-email').textContent = online ? sharedUser.email : '';
+  document.getElementById('user-menu-label').textContent = currentUserRole ? APP_ROLE_LABELS[currentUserRole] : 'Usuário';
   renderContractSelector();
   setRolePermissions(currentUserRole);
 }
@@ -1871,6 +2096,12 @@ function updateContractHeader() {
     metadata.empresa
   ].filter(Boolean).join(' • ');
   document.getElementById('header-contract-summary').textContent = summary;
+  const contractNumEl = document.getElementById('header-contract-number');
+  const contractCompEl = document.getElementById('header-contract-company');
+  const contractUnitEl = document.getElementById('header-contract-unit');
+  if (contractNumEl) contractNumEl.textContent = getContractNumberDisplay(metadata.contrato);
+  if (contractCompEl) contractCompEl.textContent = metadata.empresa || 'Empresa não informada';
+  if (contractUnitEl) contractUnitEl.textContent = metadata.orgao || 'Unidade não informada';
   document.getElementById('header-ref-badge').textContent =
     `Ref: ${document.getElementById('cfg-mes').value} (${document.getElementById('cfg-dias-faturados').value} dias)`;
   const select = document.getElementById('contract-select');
@@ -1948,7 +2179,8 @@ function setRolePermissions(role) {
   const readOnly = role === 'consultation' || (role === 'fiscal_editor' && isArchived) || migrationPending;
   document.getElementById('contract-management-card').hidden = !isAdministrator;
   document.getElementById('access-management-card').hidden = !isAdministrator;
-  document.getElementById('current-role-badge').hidden = !role;
+  document.getElementById('current-role-badge').hidden = true;
+  document.getElementById('user-menu-label').textContent = role ? APP_ROLE_LABELS[role] : 'Usuário';
   document.getElementById('current-role-badge').textContent = role
     ? `${APP_ROLE_LABELS[role]}${migrationPending ? ' • Aguarde migração do administrador' : isArchived && role !== 'administrator' ? ' • Encerrado (somente leitura)' : ''}`
     : '';
@@ -1956,7 +2188,7 @@ function setRolePermissions(role) {
   document.getElementById('restore-example-button').hidden = activeContractId !== 'contrato-atual';
 
   const viewOnlyIds = new Set([
-    'competence-archive-select', 'pdf-doc-type', 'filter-emp-select',
+    'competence-archive-select', 'header-competence-select', 'pdf-doc-type', 'filter-emp-select',
     'mat-search', 'anexo-ix-sheet-select'
   ]);
   const allowedButtons = new Set([
@@ -2706,8 +2938,6 @@ function applyScheduleRule(minBrutos, nome, dia, entradasStr, saidasStr) {
   const tol = Number(document.getElementById('cfg-tolerancia').value) || 15;
   const modo = document.getElementById('cfg-modo-jornada').value;
 
-  // Caso especial documentado na planilha de Novembro/2026:
-  // Luciana no dia 23/11/26 teve apenas registro parcial de 2h (07:08 às 09:03 = 115 min) sem reposição -> posto ausente (0 min considerados / 480 min glosados)
   if (nome === "Luciana Helena Schwalbe" && dia.startsWith("23/11") && minBrutos < 180) {
     return { minConsiderados: 0, obs: "Ausência no posto sem reposição (saída antecipada 09:03)" };
   }
@@ -2834,13 +3064,11 @@ function recalculateAll() {
   const qtdPostos = Number(document.getElementById('cfg-qtd-postos').value) || 6;
   const anexoCostModel = getAnexoCostModel();
 
-  // --- A. ANEXO IX: MATERIAIS, MÓDULOS 1 A 6 E VALOR MENSAL MEDIDO ---
   const totalMatMes = state.materials.reduce((acc, m) => acc + (Number(m.qtdMes || 0) * Number(m.vu || 0)), 0);
   const matPorFunc = totalMatMes / qtdPostos;
 
-  // Custos fixos por posto conforme Anexo IX ('Custos por posto')
-  const mod1 = 2049.30; // Salário base 1707,75 + Insalubridade 341,55
-  const mod2 = 2381.228; // 227,70 + 803,781 + 1349,747
+  const mod1 = 2049.30;
+  const mod2 = 2381.228;
   const mod3 = 140.01937125;
   const mod4 = 272.02911132375;
   const mod5_unif = 82.8625;
@@ -2852,15 +3080,14 @@ function recalculateAll() {
   const subtotalABCDE = mod1 + mod2 + mod3 + mod4 + mod5;
   const custosIndiretos = subtotalABCDE * 0.0141;
   const lucro = (subtotalABCDE + custosIndiretos) * 0.0147;
-  const taxaTributos = 0.0865; // PIS/COFINS 3,65% + ISS 5,00%
+  const taxaTributos = 0.0865;
   const valorTotalEmpregado = Math.round(((subtotalABCDE + custosIndiretos + lucro) / (1 - taxaTributos)) * 100) / 100;
   const mod6 = valorTotalEmpregado - subtotalABCDE;
 
   const valorMensalMedido = anexoCostModel.monthlyMeasuredBase
-    * (valorTotalEmpregado / anexoCostModel.baseCostPerEmployee);
+    + (valorTotalEmpregado - anexoCostModel.baseCostPerEmployee);
   const valorProporcionalMes = valorMensalMedido * (diasFaturados / 30);
 
-  // --- B. JORNADA & GLOSA POR FALTAS SEM REPOSIÇÃO ---
   const empMap = {};
   getActiveEmployeeNames().forEach(n => {
     empMap[n] = { nome: n, dias: 0, minPrev: 0, minTrab: 0, minAus: 0, glosa: 0, rows: [] };
@@ -2903,7 +3130,6 @@ function recalculateAll() {
     totalMinAusentes += e.minAus;
   });
 
-  // --- C. APURAÇÃO VT & REEMBOLSO CRECHE ---
   const valorMensalComVT = valorProporcionalMes - totalGlosaFaltas;
   const difVTMensal = Number(document.getElementById('vt-dif-mensal').value) || 0;
   const difVTDiario = difVTMensal / diasUteis / qtdPostos;
@@ -2917,13 +3143,11 @@ function recalculateAll() {
 
   const valorMensalSemIMR = valorMensalComVT - valorDescontarVT - valorDescontarCreche;
 
-  // --- D. IMR (INDICADORES 1 A 5) ---
   const ind1 = Number(document.getElementById('imr-ind1').value);
   const ind2 = Number(document.getElementById('imr-ind2').value);
   const ind3 = Number(document.getElementById('imr-ind3').value);
   const ind4 = Number(document.getElementById('imr-ind4').value);
 
-  // Indicador 5: Pesquisa de Satisfação
   let countO = 0, countB = 0, countR = 0, countI = 0, countN = 0;
   state.quality.forEach(q => {
     if (q.nota === 'O') countO++;
@@ -2987,7 +3211,6 @@ function recalculateAll() {
 function updateAllUI() {
   const s = state.summary;
 
-  // Header & Top KPIs
   updateContractHeader();
   document.getElementById('kpi-base-mensal').textContent = fmtBRL(s.valorMensalMedido);
   document.getElementById('kpi-proporcional-sub').textContent = `Proporcional (${s.diasFaturados}/30 dias): ${fmtBRL(s.valorProporcionalMes)}`;
@@ -2999,7 +3222,6 @@ function updateAllUI() {
   document.getElementById('kpi-imr-faixa').textContent = s.faixaIMRTexto;
   document.getElementById('kpi-valor-nf').textContent = fmtBRL(s.valorFinalNF);
 
-  // Overview Employee Table
   const ovBody = document.querySelector('#overview-emp-table tbody');
   ovBody.innerHTML = '';
   let sumDias = 0, sumPrev = 0, sumTrab = 0;
@@ -3026,7 +3248,6 @@ function updateAllUI() {
   document.getElementById('ov-tot-aus').textContent = s.totalMinAusentes;
   document.getElementById('ov-tot-glosa').textContent = fmtBRL(s.totalGlosaFaltas);
 
-  // Materials & Anexo IX KPIs
   document.getElementById('mat-tot-mes').textContent = fmtBRL(s.totalMatMes);
   document.getElementById('mat-por-func').textContent = fmtBRL(s.matPorFunc);
   document.getElementById('mat-mod5-tot').textContent = fmtBRL(s.mod5);
@@ -3034,7 +3255,6 @@ function updateAllUI() {
   document.getElementById('mat-contrato-medido').textContent = fmtBRL(s.valorMensalMedido);
   document.querySelectorAll('.lbl-postos').forEach(el => el.textContent = s.qtdPostos);
 
-  // Modulos Summary
   document.getElementById('modulos-summary-body').innerHTML = `
     <tr><td>Módulo 1</td><td>Composição da Remuneração (Salário + Insalubridade)</td><td class="num">${fmtBRL(s.mod1)}</td></tr>
     <tr><td>Módulo 2</td><td>Encargos e Benefícios Anuais, Mensais e Diários</td><td class="num">${fmtBRL(s.mod2)}</td></tr>
@@ -3046,13 +3266,12 @@ function updateAllUI() {
     <tr style="background:#eef4f0; font-weight:800;"><td colspan="2">VALOR TOTAL POR EMPREGADO / POSTO</td><td class="num">${fmtBRL(s.valorTotalEmpregado)}</td></tr>
   `;
 
-  // M2 Summary
   const m2Body = document.getElementById('m2-summary-body');
   const anexoCostModel = getAnexoCostModel();
   m2Body.innerHTML = '';
   anexoCostModel.areas.forEach(a => {
     const precoAjustado = a.precoM2 * anexoCostModel.m2PriceCalibrationFactor
-      * (s.valorTotalEmpregado / anexoCostModel.baseCostPerEmployee);
+      + ((s.valorTotalEmpregado - anexoCostModel.baseCostPerEmployee) / 3634.70);
     const sub = a.areaDia * precoAjustado;
     m2Body.innerHTML += `
       <tr>
@@ -3065,7 +3284,6 @@ function updateAllUI() {
   });
   m2Body.innerHTML += `<tr style="font-weight:800; background:#eef4f0;"><td colspan="3">TOTAL MENSAL SERVIÇOS (ORIGEM m²)</td><td class="num">${fmtBRL(s.valorMensalMedido)}</td></tr>`;
 
-  // IMR Tables
   document.getElementById('tbl-ind1').textContent = fmtNum(s.ind1);
   document.getElementById('tbl-ind2').textContent = fmtNum(s.ind2);
   document.getElementById('tbl-ind3').textContent = fmtNum(s.ind3);
@@ -3075,12 +3293,10 @@ function updateAllUI() {
   document.getElementById('badge-ind5-pts').textContent = `${fmtNum(s.ind5)} / 25 pts`;
   document.getElementById('imr-faixa-descricao').textContent = `${s.faixaIMRTexto} (Fator ${fmtNum(s.fatorIMR)})`;
 
-  // VT & Creche
   document.getElementById('vt-dif-diario').value = fmtBRL(s.difVTDiario);
   document.getElementById('vt-valor-descontar').value = fmtBRL(s.valorDescontarVT);
   document.getElementById('creche-valor-descontar').value = fmtBRL(s.valorDescontarCreche);
 
-  // Nota Fiscal Steps
   document.getElementById('nf-dias-lbl').textContent = s.diasFaturados;
   document.getElementById('nf-step1').textContent = fmtBRL(s.valorMensalMedido);
   document.getElementById('nf-step2').textContent = fmtBRL(s.valorProporcionalMes);
@@ -3801,7 +4017,7 @@ function addInvoiceItemsToMaterials(materials, items) {
 function removeInvoiceItemsFromMaterials(materials, items) {
   const materialByItem = new Map(materials.map((material) => [Number(material.item), material]));
   items.forEach(({ materialItem, quantity }) => {
-    const material = materialByItem.get(Number(materialItem));
+    const material = materialByItem.get(materialItem);
     if (!material) throw new Error(`O item ${materialItem} não existe na tabela MAT.UTEN.`);
     material.qtdMes = Math.max(0, Number(material.qtdMes || 0) - Number(quantity));
   });
@@ -4228,7 +4444,6 @@ function renderPDFPreview() {
     return;
   }
 
-  // PÁGINA 1: DEMONSTRATIVO DE CONFERÊNCIA PARA EMISSÃO DE NOTA FISCAL
   if (type === 'completo' || type === 'nf') {
     html += `
       <div class="pdf-page">
@@ -4274,22 +4489,24 @@ function renderPDFPreview() {
             <tr><td>02</td><td>Valor Proporcional ao Período (${s.diasFaturados} dias de 30)</td><td class="num">${fmtBRL(s.valorProporcionalMes)}</td></tr>
             <tr><td>03</td><td>(-) Glosa por Faltas sem Reposição (${s.totalMinAusentes} min — ${editalRef})</td><td class="num">- ${fmtBRL(s.totalGlosaFaltas)}</td></tr>
             <tr style="background:#f2f5f3; font-weight:700;"><td>04</td><td>Valor Mensal com VT (Após dedução de glosas de posto)</td><td class="num">${fmtBRL(s.valorMensalComVT)}</td></tr>
-            <tr><td>05</td><td>(-) Desconto de Vale Transporte (${s.diasVTDescontar} dias não pagos × ${fmtBRL(s.difVTDiario)}/dia)</td><td class="num">- ${fmtBRL(s.valorDescontarVT)}</td></tr>
-            <tr><td>06</td><td>(-) Desconto de Reembolso Creche (Diferença mensal não comprovada)</td><td class="num">- ${fmtBRL(s.valorDescontarCreche)}</td></tr>
-            <tr style="background:#e6ece8; font-weight:700;"><td>07</td><td>VALOR MENSAL DE REFERÊNCIA (SEM IMR)</td><td class="num">${fmtBRL(s.valorMensalSemIMR)}</td></tr>
-            <tr><td>08</td><td>Fator de Ajuste de Nível de Serviço — IMR (${fmtNum(s.pontuacaoTotalIMR)} pontos)</td><td class="num">${fmtNum(s.fatorIMR * 100)}% (${fmtNum(s.fatorIMR)})</td></tr>
-            <tr style="background:#d4edda; font-weight:800; font-size:9.5pt;">
-              <td>09</td><td>VALOR LÍQUIDO AUTORIZADO PARA EMISSÃO DE NOTA FISCAL</td><td class="num">${fmtBRL(s.valorFinalNF)}</td>
+            <tr><td>05</td><td>(-) Desconto de Vale Transporte (${s.diasVTDescontar} dias × ${fmtBRL(s.difVTDiario)}/dia)</td><td class="num">- ${fmtBRL(s.valorDescontarVT)}</td></tr>
+            <tr><td>06</td><td>(-) Desconto de Reembolso Creche (Dif. ${fmtBRL(s.difCrecheMensal)} − Pago ${fmtBRL(s.pagoCreche)})</td><td class="num">- ${fmtBRL(s.valorDescontarCreche)}</td></tr>
+            <tr style="background:#e6ece8; font-weight:700;"><td>07</td><td>Valor Mensal de Referência (sem IMR)</td><td class="num">${fmtBRL(s.valorMensalSemIMR)}</td></tr>
+            <tr><td>08</td><td>Fator de Ajuste IMR (Nota obtida: ${fmtNum(s.pontuacaoTotalIMR)} pts — ${s.faixaIMRTexto})</td><td class="num">${fmtNum(s.fatorIMR * 100)}%</td></tr>
+            <tr style="background:#d9f2e1; font-weight:800; font-size:9.5pt;">
+              <td>09</td>
+              <td>VALOR LÍQUIDO AUTORIZADO PARA EMISSÃO DE NOTA FISCAL</td>
+              <td class="num">${fmtBRL(s.valorFinalNF)}</td>
             </tr>
           </tbody>
         </table>
 
-        <div class="pdf-section-title">2. RESUMO DAS GLOSAS POR POSTO DE TRABALHO (CÁLCULO DE JORNADA)</div>
+        <div class="pdf-section-title">2. CONSOLIDAÇÃO POR COLABORADORA (FREQUÊNCIA & GLOSA DE JORNADA)</div>
         <table class="pdf-table">
           <thead>
             <tr>
-              <th>Funcionária</th>
-              <th class="center">Dias Apurados</th>
+              <th>Colaboradora</th>
+              <th class="center">Dias</th>
               <th class="num">Min. Previstos</th>
               <th class="num">Min. Trabalhados</th>
               <th class="num">Min. Não Trab.</th>
@@ -4307,8 +4524,8 @@ function renderPDFPreview() {
                 <td class="num">${fmtBRL(e.glosa)}</td>
               </tr>
             `).join('')}
-            <tr style="font-weight:700; background:#e6ece8;">
-              <td colspan="4">TOTAL DE GLOSAS NO MÊS</td>
+            <tr style="font-weight:700; background:#f2f5f3;">
+              <td colspan="4">TOTAL DA EQUIPE</td>
               <td class="num">${s.totalMinAusentes}</td>
               <td class="num">${fmtBRL(s.totalGlosaFaltas)}</td>
             </tr>
@@ -4316,199 +4533,176 @@ function renderPDFPreview() {
         </table>
 
         <div class="pdf-box-note">
-          <strong>Nota para Emissão da Nota Fiscal pela Contratada:</strong> O faturamento mensal deverá ser emitido no valor líquido exato de <strong>${fmtBRL(s.valorFinalNF)}</strong>, referente aos serviços prestados em <strong>${mes}</strong>, conforme medição aprovada pela equipe de fiscalização do contrato.
-        </div>
-
-        <div style="margin-top:26px; display:flex; justify-content:space-between; gap:20px; font-size:8pt; text-align:center;">
-          <div style="flex:1; border-top:1px solid #333; padding-top:4px;"><strong>Fiscalização Técnica / Administrativa</strong><br>${gestor}</div>
-          <div style="flex:1; border-top:1px solid #333; padding-top:4px;"><strong>Preposto / Representante Contratada</strong><br>${empresa}</div>
+          <strong>Observações da Fiscalização (VT/Creche e IMR):</strong> ${vtObs} | ${comentarioIMR}
         </div>
       </div>
     `;
   }
 
-  // PÁGINAS DO INSTRUMENTO DE MEDIÇÃO DE RESULTADO (IMR) — MODELO OFICIAL
   if (type === 'completo' || type === 'imr') {
     html += `
       <div class="pdf-page">
         <div class="pdf-header-bar">
           <div>
-            <h2>PLANILHA DE AVALIAÇÃO DA QUALIDADE DOS SERVIÇOS DE LIMPEZA</h2>
-            <div style="font-size:8.5pt;">Órgão/Unidade: ${orgao} • Nº do Contrato: ${contrato}</div>
+            <h2>INSTRUMENTO DE MEDIÇÃO DE RESULTADO — IMR</h2>
+            <div style="font-size:8.5pt; color:#333;">${orgao} • ${contrato}</div>
           </div>
-          <div class="pdf-meta"><strong>Mês de Referência:</strong><br>${mes}</div>
+          <div class="pdf-meta"><strong>Mês Referência:</strong><br>${mes}</div>
         </div>
 
-        <table class="pdf-table">
-          <tr><th>Gestor/Responsável:</th><td>${gestor}</td><th>Contratada:</th><td>${empresa}</td></tr>
-          <tr><th>Pregão / Processo:</th><td colspan="3">${[pregao ? `Pregão ${pregao}` : '', processo].filter(Boolean).join(' • ') || '—'}</td></tr>
-          <tr><th>Vigência:</th><td colspan="3">${vigenciaInicio || vigenciaFim ? `${vigenciaInicio || '—'} a ${vigenciaFim || '—'}` : '—'}</td></tr>
-          ${objeto ? `<tr><th>Objeto:</th><td colspan="3">${objeto}</td></tr>` : ''}
-          <tr><td colspan="4" style="font-size:7.8pt; background:#f5f7f6;"><strong>Legenda:</strong> O = Ótimo &nbsp;|&nbsp; B = Bom &nbsp;|&nbsp; R = Regular &nbsp;|&nbsp; I = Insatisfatório &nbsp;|&nbsp; N = Não se aplica / Não sei responder</td></tr>
-        </table>
+        <div style="font-size:9pt; margin-bottom:0.6rem;"><strong>Empresa:</strong> ${empresa} • <strong>CNPJ:</strong> ${cnpj}</div>
 
+        <div class="pdf-section-title">CONSOLIDAÇÃO DAS FAIXAS DE AJUSTE DE PAGAMENTO</div>
         <table class="pdf-table">
           <thead>
-            <tr><th style="width:22%;">Descrição</th><th>Serviços / Procedimentos / Especificações</th><th class="center" style="width:12%;">Grau</th></tr>
+            <tr>
+              <th>Indicador</th>
+              <th class="center">Pontuação Máxima</th>
+              <th class="num">Pontuação Obtida</th>
+            </tr>
           </thead>
           <tbody>
-            ${state.quality.map(q => `<tr><td>${q.grupo}</td><td>${q.texto}</td><td class="center"><strong>${q.nota}</strong></td></tr>`).join('')}
-          </tbody>
-        </table>
-
-        <div class="pdf-box-note"><strong>Comentário / Observação:</strong> ${comentarioIMR}</div>
-
-        <table class="pdf-table" style="margin-top:8px;">
-          <tr>
-            <th colspan="2">A – Nº de quesitos pontuados por grau de Satisfação:</th>
-            <th class="center">O</th><th class="center">B</th><th class="center">R</th><th class="center">I</th>
-          </tr>
-          <tr>
-            <td colspan="2">Contagem (excluídos N = ${s.countN})</td>
-            <td class="center">${s.countO}</td><td class="center">${s.countB}</td><td class="center">${s.countR}</td><td class="center">${s.countI}</td>
-          </tr>
-          <tr>
-            <td colspan="5"><strong>B – Total de Quesitos Avaliados (Excluídos Não se aplica)</strong></td>
-            <td class="center"><strong>${s.totalAvaliados}</strong></td>
-          </tr>
-          <tr>
-            <td colspan="2"><strong>C – Índice de Avaliação por quesito (A / B)</strong></td>
-            <td class="center">${fmtNum(s.idxO)}</td><td class="center">${fmtNum(s.idxB)}</td><td class="center">${fmtNum(s.idxR)}</td><td class="center">${fmtNum(s.idxI)}</td>
-          </tr>
-          <tr style="background:#d9e8f5;">
-            <td colspan="5"><strong>D – Pontuação Total [(O + B) × 25]</strong></td>
-            <td class="center"><strong>${fmtNum(s.ind5)}</strong></td>
-          </tr>
-        </table>
-      </div>
-
-      <div class="pdf-page">
-        <div class="pdf-header-bar">
-          <div>
-            <h2>AVALIAÇÃO DE NÍVEL DE SERVIÇO & APURAÇÃO DE DESCONTO VT / CRECHE</h2>
-            <div style="font-size:8.5pt;">${orgao} • ${empresa}</div>
-          </div>
-          <div class="pdf-meta"><strong>Competência:</strong><br>${mes}</div>
-        </div>
-
-        <div class="pdf-section-title">QUADRO DE PONTUAÇÃO DOS INDICADORES DO IMR</div>
-        <table class="pdf-table">
-          <thead>
-            <tr><th>Indicador</th><th>Critério</th><th class="center">Máx.</th><th class="num">Avaliação</th></tr>
-          </thead>
-          <tbody>
-            <tr><td>1 – Uso dos EPI’s e Uniformes</td><td>Sem ocorrências = 10 pts (dedução de 2 pts por ocorrência)</td><td class="center">10</td><td class="num">${fmtNum(s.ind1)}</td></tr>
-            <tr><td>2 – Tempo de resposta às solicitações</td><td>Sem ocorrências = 20 pts (dedução de 5 pts por ocorrência/dia)</td><td class="center">20</td><td class="num">${fmtNum(s.ind2)}</td></tr>
-            <tr><td>3 – Atraso no pagamento de salários/benefícios</td><td>Sem ocorrências = 25 pts; 1 ou mais = 0 pts</td><td class="center">25</td><td class="num">${fmtNum(s.ind3)}</td></tr>
-            <tr><td>4 – Falta de materiais previstos em Contrato</td><td>Sem ocorrências = 20 pts; 1 ou mais = 0 pts</td><td class="center">20</td><td class="num">${fmtNum(s.ind4)}</td></tr>
-            <tr><td>5 – Qualidade dos serviços prestados</td><td>Média das pesquisas de satisfação (Planilha de Avaliação)</td><td class="center">25</td><td class="num">${fmtNum(s.ind5)}</td></tr>
-            <tr style="font-weight:800; background:#e6ece8;"><td colspan="2">Pontuação Total</td><td class="center">100</td><td class="num">${fmtNum(s.pontuacaoTotalIMR)}</td></tr>
-          </tbody>
-        </table>
-
-        <table class="pdf-table">
-          <thead>
-            <tr><th>Valor Mensal de Referência</th><th class="center">Fator de Ajuste de Nível de Serviço</th><th class="num">Valor Mensal Devido</th></tr>
-          </thead>
-          <tbody>
-            <tr style="background:#fff9c4; font-weight:800;">
-              <td>${fmtBRL(s.valorMensalSemIMR)}</td>
-              <td class="center">${fmtNum(s.fatorIMR)}</td>
-              <td class="num">${fmtBRL(s.valorFinalNF)}</td>
+            <tr><td>Indicador 1 – Uso dos EPI’s e Uniformes</td><td class="center">10,00</td><td class="num">${fmtNum(s.ind1)}</td></tr>
+            <tr><td>Indicador 2 – Tempo de resposta às solicitações</td><td class="center">20,00</td><td class="num">${fmtNum(s.ind2)}</td></tr>
+            <tr><td>Indicador 3 – Atraso no pagamento de salários e benefícios</td><td class="center">25,00</td><td class="num">${fmtNum(s.ind3)}</td></tr>
+            <tr><td>Indicador 4 – Falta de materiais previstos em Contrato</td><td class="center">20,00</td><td class="num">${fmtNum(s.ind4)}</td></tr>
+            <tr><td>Indicador 5 – Qualidade dos serviços prestados (Pesquisa)</td><td class="center">25,00</td><td class="num">${fmtNum(s.ind5)}</td></tr>
+            <tr style="font-weight:800; background:#e6ece8;">
+              <td>PONTUAÇÃO TOTAL IMR</td>
+              <td class="center">100,00</td>
+              <td class="num">${fmtNum(s.pontuacaoTotalIMR)}</td>
             </tr>
           </tbody>
         </table>
 
-        <div class="pdf-section-title">APURAÇÃO DO DESCONTO DO VALE TRANSPORTE E REEMBOLSO CRECHE</div>
         <table class="pdf-table">
-          <thead><tr><th>Descrição</th><th class="num">Valor</th></tr></thead>
+          <thead>
+            <tr><th>Pontuação Obtida</th><th>Faixa de Ajuste</th><th class="center">Aplicação Atual</th></tr>
+          </thead>
           <tbody>
-            <tr><td>Valor Mensal com VT</td><td class="num">${fmtBRL(s.valorMensalComVT)}</td></tr>
-            <tr><td>Valor Mensal sem VT</td><td class="num">${fmtBRL(s.valorMensalSemVT)}</td></tr>
-            <tr><td>Diferença VT Mensal</td><td class="num">${fmtBRL(s.difVTMensal)}</td></tr>
-            <tr><td>Diferença VT Diário por Funcionário</td><td class="num">${fmtBRL(s.difVTDiario)}</td></tr>
-            <tr><td>Quantidade de dias que o VT não foi pago (descontar)</td><td class="num">${s.diasVTDescontar}</td></tr>
-            <tr><td>Valor a Descontar VT</td><td class="num">${fmtBRL(s.valorDescontarVT)}</td></tr>
-            <tr><td>Diferença Reembolso Creche Mensal</td><td class="num">${fmtBRL(s.difCrecheMensal)}</td></tr>
-            <tr><td>Valor Pago Reembolso Creche</td><td class="num">${fmtBRL(s.pagoCreche)}</td></tr>
-            <tr><td>Valor a Descontar Reembolso Creche</td><td class="num">${fmtBRL(s.valorDescontarCreche)}</td></tr>
-            <tr style="background:#d4edda; font-weight:700;"><td>Valor Mensal (sem IMR)</td><td class="num">${fmtBRL(s.valorMensalSemIMR)}</td></tr>
-            <tr><td>IMR</td><td class="num">${fmtNum(s.fatorIMR * 100)}%</td></tr>
-            <tr style="background:#fff9c4; font-weight:800;"><td>Valor Mensal a Faturar (aplicado o IMR)</td><td class="num">${fmtBRL(s.valorFinalNF)}</td></tr>
+            <tr><td>De 80 a 100 pontos</td><td>100% do valor previsto</td><td class="center">${s.pontuacaoTotalIMR >= 80 ? '<strong>[X]</strong>' : '[ ]'}</td></tr>
+            <tr><td>De 70 a 79 pontos</td><td>97% do valor previsto</td><td class="center">${(s.pontuacaoTotalIMR >= 70 && s.pontuacaoTotalIMR < 80) ? '<strong>[X]</strong>' : '[ ]'}</td></tr>
+            <tr><td>De 60 a 69 pontos</td><td>95% do valor previsto</td><td class="center">${(s.pontuacaoTotalIMR >= 60 && s.pontuacaoTotalIMR < 70) ? '<strong>[X]</strong>' : '[ ]'}</td></tr>
+            <tr><td>De 50 a 59 pontos</td><td>93% do valor previsto</td><td class="center">${(s.pontuacaoTotalIMR >= 50 && s.pontuacaoTotalIMR < 60) ? '<strong>[X]</strong>' : '[ ]'}</td></tr>
+            <tr><td>De 40 a 49 pontos</td><td>90% do valor previsto</td><td class="center">${(s.pontuacaoTotalIMR >= 40 && s.pontuacaoTotalIMR < 50) ? '<strong>[X]</strong>' : '[ ]'}</td></tr>
+            <tr><td>Abaixo de 40 pontos</td><td>90% do valor previsto + multa contratual</td><td class="center">${s.pontuacaoTotalIMR < 40 ? '<strong>[X]</strong>' : '[ ]'}</td></tr>
           </tbody>
         </table>
 
-        <div class="pdf-box-note">
-          O valor mensal medido dos serviços e materiais entregues ficou em <strong>${fmtBRL(s.valorMensalMedido)}</strong>. O valor proporcional a ${mes} (${s.diasFaturados} dias) ficou em <strong>${fmtBRL(s.valorProporcionalMes)}</strong>. Após a dedução das faltas não repostas no valor de <strong>${fmtBRL(s.totalGlosaFaltas)}</strong>, o valor mensal com VT ficou em <strong>${fmtBRL(s.valorMensalComVT)}</strong>. ${vtObs}
-        </div>
+        <div class="pdf-section-title">APURAÇÃO DO DESCONTO DE VALE TRANSPORTE E REEMBOLSO CRECHE</div>
+        <table class="pdf-table">
+          <tbody>
+            <tr><td>Valor Mensal com VT</td><td class="num">${fmtBRL(s.valorMensalComVT)}</td></tr>
+            <tr><td>Valor Mensal sem VT (Referência)</td><td class="num">${fmtBRL(s.valorMensalSemVT)}</td></tr>
+            <tr><td>Diferença VT Mensal / Diário por Funcionário</td><td class="num">${fmtBRL(s.difVTMensal)} / ${fmtBRL(s.difVTDiario)}</td></tr>
+            <tr><td>Qtd. Dias VT Não Pago / Valor a Descontar VT</td><td class="num">${s.diasVTDescontar} dias / ${fmtBRL(s.valorDescontarVT)}</td></tr>
+            <tr><td>Diferença Reembolso Creche / Valor Pago / A Descontar</td><td class="num">${fmtBRL(s.difCrecheMensal)} / ${fmtBRL(s.pagoCreche)} / ${fmtBRL(s.valorDescontarCreche)}</td></tr>
+            <tr style="font-weight:700; background:#e6ece8;"><td>Valor Mensal de Referência (sem IMR)</td><td class="num">${fmtBRL(s.valorMensalSemIMR)}</td></tr>
+            <tr style="font-weight:800; background:#d9f2e1;"><td>Valor Mensal (com IMR — Nota Fiscal)</td><td class="num">${fmtBRL(s.valorFinalNF)}</td></tr>
+          </tbody>
+        </table>
+
+        <div class="pdf-section-title">INDICADOR 5 — PLANILHA DE AVALIAÇÃO DA QUALIDADE DOS SERVIÇOS</div>
+        <table class="pdf-table">
+          <thead>
+            <tr><th>Serviços / Procedimentos / Especificações</th><th class="center">O</th><th class="center">B</th><th class="center">R</th><th class="center">I</th><th class="center">N</th></tr>
+          </thead>
+          <tbody>
+            ${state.quality.map(q => `
+              <tr>
+                <td>${q.texto}</td>
+                <td class="center">${q.nota === 'O' ? 'X' : ''}</td>
+                <td class="center">${q.nota === 'B' ? 'X' : ''}</td>
+                <td class="center">${q.nota === 'R' ? 'X' : ''}</td>
+                <td class="center">${q.nota === 'I' ? 'X' : ''}</td>
+                <td class="center">${q.nota === 'N' ? 'X' : ''}</td>
+              </tr>
+            `).join('')}
+            <tr style="font-weight:700; background:#f2f5f3;">
+              <td>Total de itens avaliados por grau</td>
+              <td class="center">${s.countO}</td>
+              <td class="center">${s.countB}</td>
+              <td class="center">${s.countR}</td>
+              <td class="center">${s.countI}</td>
+              <td class="center">${s.countN}</td>
+            </tr>
+            <tr style="font-weight:700;">
+              <td>Índice por grau (sobre ${s.totalAvaliados} itens válidos)</td>
+              <td class="center">${fmtNum(s.idxO * 100)}%</td>
+              <td class="center">${fmtNum(s.idxB * 100)}%</td>
+              <td class="center">${fmtNum(s.idxR * 100)}%</td>
+              <td class="center">${fmtNum(s.idxI * 100)}%</td>
+              <td class="center">—</td>
+            </tr>
+            <tr style="font-weight:800; background:#e6ece8;">
+              <td colspan="5">Pontuação Final Indicador 5 [(Índice O + Índice B) × 25]</td>
+              <td class="center">${fmtNum(s.ind5)}</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     `;
   }
 
-  // PÁGINAS DE CÁLCULO MENSAL DE JORNADA POR FUNCIONÁRIA (MODELO OFICIAL)
   if (type === 'completo' || type === 'jornada') {
     Object.values(s.empMap).forEach(emp => {
       html += `
         <div class="pdf-page">
           <div class="pdf-header-bar">
             <div>
-              <h2>GLOSA POR DIA DE POSTO AUSENTE SEM SUBSTITUIÇÃO/REPOSIÇÃO</h2>
-              <div style="font-size:8.5pt;">${orgao} • ${empresa}</div>
+              <h2>CÁLCULO MENSAL DE JORNADA DE TRABALHO</h2>
+              <div style="font-size:8.5pt; color:#333;">${orgao} • ${contrato}</div>
             </div>
-            <div class="pdf-meta"><strong>Cálculo Mensal de Jornada</strong><br>${mes}</div>
+            <div class="pdf-meta"><strong>Competência:</strong><br>${mes}</div>
           </div>
 
           <table class="pdf-table">
-            <thead>
-              <tr>
-                <th>Mês de Referência</th>
-                <th class="center">Nº Médio de Dias Úteis</th>
-                <th class="num">Valor Posto de Trabalho</th>
-                <th class="center">Minutos por Dia de Trabalho</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>${mes}</td>
-                <td class="center">${s.diasUteis}</td>
-                <td class="num">${fmtBRL(s.valorPosto)}</td>
-                <td class="center">${s.minDia}</td>
-              </tr>
-              <tr>
-                <th>Funcionário</th>
-                <td colspan="3" style="background:#ffe082; font-weight:700;">${emp.nome}</td>
-              </tr>
-            </tbody>
+            <tr>
+              <th style="width:18%;">Funcionário:</th><td><strong>${emp.nome}</strong></td>
+              <th style="width:20%;">Empresa:</th><td>${empresa}</td>
+            </tr>
+            <tr>
+              <th>Base Posto:</th><td>${fmtBRL(s.valorPosto)} (${s.diasUteis} dias úteis / ${s.minDia} min/dia)</td>
+              <th>Fórmula Glosa:</th><td>((Posto/${s.diasUteis})/${s.minDia}) × Min. Falta</td>
+            </tr>
           </table>
 
           <table class="pdf-table">
             <thead>
               <tr>
-                <th>Faltas / Data</th>
-                <th class="num">Minutos Trabalhados</th>
-                <th class="num">Minutos Não Trabalhados</th>
-                <th class="num">Glosa Minutos por Dia</th>
+                <th>Data</th>
+                <th>Entradas</th>
+                <th>Saídas</th>
+                <th class="num">Min. Prev.</th>
+                <th class="num">Min. Trab.</th>
+                <th class="num">Min. Não Trab.</th>
+                <th class="num">Glosa (R$)</th>
+                <th>Observação</th>
               </tr>
             </thead>
             <tbody>
               ${emp.rows.map(r => `
                 <tr>
-                  <td>${r.dia}${r.feriado ? ` — ${r.feriado}` : ''}</td>
+                  <td>${r.dia}</td>
+                  <td style="font-size:7.5pt;">${r.entradasRaw || '—'}</td>
+                  <td style="font-size:7.5pt;">${r.saidasRaw || '—'}</td>
+                  <td class="num">${r.pendente ? 'Pendente' : s.minDia}</td>
                   <td class="num">${r.pendente ? 'Pendente' : r.minTrab}</td>
                   <td class="num">${r.pendente ? '—' : r.minAus}</td>
                   <td class="num">${r.pendente ? '—' : fmtBRL(r.glosaDia)}</td>
+                  <td style="font-size:7.5pt;">${r.obs || ''}</td>
                 </tr>
               `).join('')}
-              <tr style="background:#e6ece8; font-weight:800;">
-                <td colspan="3">Total Glosa por Funcionário</td>
+              <tr style="font-weight:800; background:#e6ece8;">
+                <td colspan="3">Total Glosa por Funcionário (${editalRef})</td>
+                <td class="num">${emp.minPrev}</td>
+                <td class="num">${emp.minTrab}</td>
+                <td class="num">${emp.minAus}</td>
                 <td class="num">${fmtBRL(emp.glosa)}</td>
+                <td></td>
               </tr>
             </tbody>
           </table>
-
-          <div class="pdf-box-note">
-            Desconto calculado conforme <strong>${editalRef}</strong>.
-          </div>
         </div>
       `;
     });
@@ -4519,246 +4713,169 @@ function renderPDFPreview() {
 
 function downloadGeneratedPDF() {
   const element = document.getElementById('pdf-printable-area');
-  const mes = (document.getElementById('cfg-mes').value || 'Competencia').replace(/[^\w-]+/g, '_');
   const type = document.getElementById('pdf-doc-type').value;
+  const mes = document.getElementById('cfg-mes').value.replace('/', '-');
   const opt = {
-    margin: 0,
-    filename: `Sistema_Gestao_Contrato_IFC_${type}_${mes}.pdf`,
+    margin: 4,
+    filename: `IFC_SBS_Contrato180_2026_${type}_${mes}.pdf`,
     image: { type: 'jpeg', quality: 0.98 },
     html2canvas: { scale: 2, useCORS: true },
-    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+    pagebreak: { mode: ['css', 'legacy'] }
   };
   html2pdf().set(opt).from(element).save();
 }
 
 // ============================================================================
-// 8. NAVEGAÇÃO HASH (ESTILO GITHUB PAGES) & BACKUP
+// 8. NAVEGAÇÃO, BACKUP JSON E INICIALIZAÇÃO
 // ============================================================================
 function navigateTo(tabId) {
-  window.location.hash = tabId;
-  activateTab(tabId);
-}
-
-function activateTab(tabId) {
-  const cleanId = (tabId || 'visao-geral').replace('#', '');
-  const targetPanel = document.getElementById(`tab-${cleanId}`);
-  if (!targetPanel) return;
-
-  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('#main-nav a').forEach(a => a.classList.remove('active'));
-
-  targetPanel.classList.add('active');
-  const activeLink = document.querySelector(`#main-nav a[data-tab="${cleanId}"]`);
-  if (activeLink) activeLink.classList.add('active');
-  if (cleanId === 'funcionarias') {
+  document.querySelectorAll('nav.tabs a').forEach(a => {
+    a.classList.toggle('active', a.dataset.tab === tabId);
+  });
+  document.querySelectorAll('.tab-panel').forEach(p => {
+    p.classList.toggle('active', p.id === `tab-${tabId}`);
+  });
+  if (tabId === 'relatorios') renderPDFPreview();
+  if (tabId === 'materiais') renderMaterialsTable();
+  if (tabId === 'jornada') renderJornadaTables();
+  if (tabId === 'funcionarias') {
+    renderEmployeeRegistry();
     renderContractRegistry();
     if (currentUserRole === 'administrator') loadAppUsers();
   }
 }
 
-window.addEventListener('hashchange', () => activateTab(window.location.hash));
+document.querySelectorAll('nav.tabs a').forEach(a => {
+  a.addEventListener('click', (e) => {
+    e.preventDefault();
+    navigateTo(a.dataset.tab);
+  });
+});
 
 function exportAllJSON() {
-  if (currentUserRole !== 'consultation') saveCompetence();
-  const sharedSnapshot = getSharedSnapshot();
-  const blob = new Blob([JSON.stringify({
+  const payload = {
     exportedAt: new Date().toISOString(),
-    activeContractId,
-    ...sharedSnapshot
-  }, null, 2)], { type: 'application/json' });
+    config: {
+      orgao: document.getElementById('cfg-orgao').value,
+      empresa: document.getElementById('cfg-empresa').value,
+      cnpj: document.getElementById('cfg-cnpj').value,
+      contrato: document.getElementById('cfg-contrato').value,
+      pregao: document.getElementById('cfg-pregao').value,
+      processo: document.getElementById('cfg-processo').value,
+      objeto: document.getElementById('cfg-objeto').value,
+      vigenciaInicio: document.getElementById('cfg-vigencia-inicio').value,
+      vigenciaFim: document.getElementById('cfg-vigencia-fim').value,
+      gestor: document.getElementById('cfg-gestor').value,
+      mes: document.getElementById('cfg-mes').value,
+      diasFaturados: document.getElementById('cfg-dias-faturados').value,
+      diasUteis: document.getElementById('cfg-dias-uteis').value,
+      minDia: document.getElementById('cfg-min-dia').value,
+      valorPosto: document.getElementById('cfg-valor-posto').value,
+      qtdPostos: document.getElementById('cfg-qtd-postos').value,
+      tolerancia: document.getElementById('cfg-tolerancia').value,
+      modoJornada: document.getElementById('cfg-modo-jornada').value,
+      vtDifMensal: document.getElementById('vt-dif-mensal').value,
+      vtDiasDescontar: document.getElementById('vt-dias-descontar').value,
+      crecheDifMensal: document.getElementById('creche-dif-mensal').value,
+      crecheValorPago: document.getElementById('creche-valor-pago').value,
+      vtObs: document.getElementById('vt-obs').value,
+      imrInd1: document.getElementById('imr-ind1').value,
+      imrInd2: document.getElementById('imr-ind2').value,
+      imrInd3: document.getElementById('imr-ind3').value,
+      imrInd4: document.getElementById('imr-ind4').value,
+      imrComentario: document.getElementById('imr-comentario').value
+    },
+    contracts: getSharedSnapshot().contracts,
+    employees: employeeRegistry,
+    anexoIXWorkbook: anexoIXSheets.length ? { sourceName: anexoIXSourceName, sheets: anexoIXSheets } : null,
+    state
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `backup_fiscalizacao_imr_${Date.now()}.json`;
+  a.download = `backup_fiscalizacao_ifc_${document.getElementById('cfg-mes').value.replace('/', '-')}.json`;
   a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  URL.revokeObjectURL(url);
 }
 
-function resetToNov2026Defaults(skipConfirm = false) {
-  if (activeContractId && activeContractId !== 'contrato-atual') {
-    alert('Os dados de exemplo pertencem ao contrato atual e não podem ser carregados em outro contrato.');
-    return;
-  }
-  if (!skipConfirm && !confirm("Restaurar os dados de exemplo de Novembro/2026? As informações da competência atual serão mantidas no histórico.")) return;
-  if (!skipConfirm) saveCompetence();
-  document.getElementById('cfg-mes').value = "Novembro/2026";
-  document.getElementById('cfg-dias-faturados').value = 8;
-  document.getElementById('cfg-dias-uteis').value = 22;
-  document.getElementById('cfg-min-dia').value = 480;
-  document.getElementById('cfg-valor-posto').value = 2049.30;
-  document.getElementById('cfg-qtd-postos').value = 6;
-  document.getElementById('vt-dif-mensal').value = 220.04;
-  document.getElementById('vt-dias-descontar').value = 36;
-  document.getElementById('creche-dif-mensal').value = 173.33;
-  document.getElementById('creche-valor-pago').value = 0.00;
-  document.getElementById('imr-ind1').value = 10;
-  document.getElementById('imr-ind2').value = 20;
-  document.getElementById('imr-ind3').value = 25;
-  document.getElementById('imr-ind4').value = 20;
+const MONTH_NAMES_PT = [
+  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'
+];
 
-  state.materials = JSON.parse(JSON.stringify(INITIAL_MATERIALS));
-  state.quality = JSON.parse(JSON.stringify(QUALITY_QUESTIONS));
-  state.invoices = [];
-  parseCSVContent(SAMPLE_CSV_TEXT);
-  renderMaterialsTable();
-  renderQualityTable();
-  renderInvoiceList();
-  recalculateAll();
-}
-
-const MONTH_NAMES_PT = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-
-function getCurrentCompetenceMonth() {
-  const match = document.getElementById('cfg-mes').value.trim().match(/^([a-záàâãéêíóôõúç]+)\s*\/\s*(\d{4})$/i);
-  if (!match) return null;
-  const monthIndex = MONTH_NAMES_PT.indexOf(match[1].toLocaleLowerCase('pt-BR'));
-  if (monthIndex < 0) return null;
-  return { month: monthIndex + 1, year: Number(match[2]) };
-}
-
-function parseScheduleDate(value) {
-  const raw = String(value).trim();
-  let day, month, year;
-  let match = raw.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2}|\d{4})$/);
-  if (match) {
-    day = Number(match[1]);
-    month = Number(match[2]);
-    year = Number(match[3]);
-    if (year < 100) year += 2000;
-  } else {
-    match = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
-    if (!match) return null;
-    year = Number(match[1]);
-    month = Number(match[2]);
-    day = Number(match[3]);
-  }
-  const parsed = new Date(year, month - 1, day);
-  if (parsed.getFullYear() !== year || parsed.getMonth() + 1 !== month || parsed.getDate() !== day) return null;
-  return { day, month, year };
-}
-
-function getEasterSunday(year) {
-  const a = year % 19;
-  const b = Math.floor(year / 100);
-  const c = year % 100;
-  const d = Math.floor(b / 4);
-  const e = b % 4;
-  const f = Math.floor((b + 8) / 25);
-  const g = Math.floor((b - f + 1) / 3);
-  const h = (19 * a + b - d - g + 15) % 30;
-  const i = Math.floor(c / 4);
-  const k = c % 4;
-  const l = (32 + 2 * e + 2 * i - h - k) % 7;
-  const m = Math.floor((a + 11 * h + 22 * l) / 451);
-  const month = Math.floor((h + l - 7 * m + 114) / 31);
-  const day = ((h + l - 7 * m + 114) % 31) + 1;
-  return new Date(year, month - 1, day);
-}
+const HOLIDAYS = [
+  { month: 1, day: 1, name: 'Confraternização Universal' },
+  { month: 4, day: 21, name: 'Tiradentes' },
+  { month: 5, day: 1, name: 'Dia do Trabalhador' },
+  { month: 9, day: 7, name: 'Independência do Brasil' },
+  { month: 10, day: 12, name: 'Nossa Senhora Aparecida' },
+  { month: 11, day: 2, name: 'Finados' },
+  { month: 11, day: 15, name: 'Proclamação da República' },
+  { month: 11, day: 20, name: 'Dia da Consciência Negra' },
+  { month: 12, day: 25, name: 'Natal' }
+];
 
 function getHolidayForDate(date) {
-  const fixedHolidays = {
-    '1-1': 'Confraternização Universal',
-    '4-21': 'Tiradentes',
-    '5-1': 'Dia Mundial do Trabalho',
-    '9-7': 'Independência do Brasil',
-    '9-23': 'Aniversário de São Bento do Sul',
-    '10-12': 'Nossa Senhora Aparecida',
-    '11-2': 'Finados',
-    '11-15': 'Proclamação da República',
-    '11-20': 'Dia Nacional de Zumbi e da Consciência Negra',
-    '12-25': 'Natal'
-  };
-  const key = `${date.month}-${date.day}`;
-  if (fixedHolidays[key]) return { name: fixedHolidays[key] };
-
-  const easterSunday = getEasterSunday(date.year);
-  const goodFriday = new Date(easterSunday);
-  goodFriday.setDate(goodFriday.getDate() - 2);
-  if (date.month === goodFriday.getMonth() + 1 && date.day === goodFriday.getDate()) {
-    return { name: 'Sexta-feira Santa' };
-  }
-  const corpusChristi = new Date(easterSunday);
-  corpusChristi.setDate(corpusChristi.getDate() + 60);
-  if (date.month === corpusChristi.getMonth() + 1 && date.day === corpusChristi.getDate()) {
-    return { name: 'Corpus Christi' };
-  }
-
-  return null;
-}
-
-function formatQuantity(value) {
-  return Number(value || 0).toLocaleString('pt-BR', { maximumFractionDigits: 4 });
-}
-
-function isDateInCurrentCompetence(date) {
-  const competence = getCurrentCompetenceMonth();
-  return Boolean(competence && date.month === competence.month && date.year === competence.year);
-}
-
-function keepOnlyCurrentMonthSchedule() {
-  const before = state.scheduleRecords.length;
-  state.scheduleRecords = state.scheduleRecords.filter((record) => {
-    const date = parseScheduleDate(record.dia);
-    return date && isDateInCurrentCompetence(date);
-  });
-  const removed = before - state.scheduleRecords.length;
-  if (removed) {
-    populateEmployeeFilter();
-    recalculateAll();
-    renderJornadaTables();
-    alert(`${removed} registro(s) fora de ${document.getElementById('cfg-mes').value} foram removidos da jornada exibida.`);
-  }
-}
-
-function getCompetenceFieldValues() {
-  const excludedIds = new Set([
-    'csv-file-input', 'mat-search', 'filter-emp-select', 'pdf-doc-type', 'employee-name-input',
-    'invoice-ocr-text', 'invoice-import-status', 'invoice-list-body'
-  ]);
-  const contractFieldIds = new Set(Object.values(CONTRACT_METADATA_FIELD_IDS));
-  const values = {};
-  document.querySelectorAll('input[id], select[id], textarea[id]').forEach((field) => {
-    if (!excludedIds.has(field.id) && !contractFieldIds.has(field.id) &&
-        !INVOICE_STAGING_FIELD_IDS.has(field.id) && !field.readOnly &&
-        !field.closest('#contract-management-card') && !field.closest('#access-management-card')) {
-      values[field.id] = field.value;
-    }
-  });
-  return values;
+  return HOLIDAYS.find(holiday => holiday.month === date.month && holiday.day === date.day) || null;
 }
 
 function competenceKey(label) {
-  return label.trim().toLocaleLowerCase('pt-BR');
+  return String(label || '').trim().toLocaleLowerCase('pt-BR').replace(/\s+/g, ' ');
 }
 
-function renderCompetenceArchive() {
-  const select = document.getElementById('competence-archive-select');
-  if (!select) return;
-  const entries = Object.entries(competenceArchive).sort((a, b) => b[1].updatedAt.localeCompare(a[1].updatedAt));
-  select.replaceChildren();
-  entries.forEach(([key, item]) => {
-    const option = document.createElement('option');
-    option.value = key;
-    option.textContent = item.label;
-    select.appendChild(option);
-  });
-  if (activeCompetenceKey && competenceArchive[activeCompetenceKey]) {
-    select.value = activeCompetenceKey;
+function parseScheduleDate(raw) {
+  const match = String(raw || '').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!match) return null;
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = Number(match[3]);
+  const probe = new Date(year, month - 1, day);
+  if (probe.getFullYear() !== year || probe.getMonth() !== month - 1 || probe.getDate() !== day) {
+    return null;
   }
+  return { day, month, year };
+}
+
+function getCurrentCompetenceMonth() {
+  const raw = (document.getElementById('cfg-mes').value || '').trim();
+  const match = raw.match(/^([^\s/]+)\s*\/\s*(\d{4})$/);
+  if (!match) return null;
+  const monthIndex = MONTH_NAMES_PT.indexOf(match[1].toLocaleLowerCase('pt-BR'));
+  const year = Number(match[2]);
+  if (monthIndex < 0 || !Number.isInteger(year) || year < 1900 || year > 2100) return null;
+  return { month: monthIndex + 1, year };
+}
+
+function isDateInCurrentCompetence(date) {
+  const current = getCurrentCompetenceMonth();
+  if (!current || !date) return true;
+  return date.month === current.month && date.year === current.year;
+}
+
+function getCompetenceFieldValues() {
+  const contractFieldIds = new Set(Object.values(CONTRACT_METADATA_FIELD_IDS));
+  const fields = {};
+  document.querySelectorAll('main input, main select, main textarea').forEach(el => {
+    if (!el.id || el.id === 'competence-archive-select' || el.id === 'header-competence-select' ||
+        el.id === 'filter-emp-select' || el.id === 'employee-name-input' ||
+        el.id === 'anexo-ix-sheet-select' || el.id === 'pdf-doc-type' ||
+        el.id === 'mat-search' || el.closest('#contract-management-card') ||
+        el.closest('#access-management-card') || contractFieldIds.has(el.id) ||
+        INVOICE_STAGING_FIELD_IDS.has(el.id)) {
+      return;
+    }
+    fields[el.id] = el.value;
+  });
+  return fields;
 }
 
 function saveCompetence() {
-  if (restoringCompetence) return false;
+  if (restoringCompetence) return true;
   const label = document.getElementById('cfg-mes').value.trim();
-  if (!label) {
-    document.getElementById('storage-status').textContent = 'Informe o mês de referência antes de salvar.';
-    return false;
-  }
-  if (!getCurrentCompetenceMonth()) {
-    document.getElementById('storage-status').textContent = 'Use o formato Mês/AAAA para salvar a competência.';
-    return false;
-  }
   const key = competenceKey(label);
+  if (!key) return true;
   competenceArchive[key] = {
     label,
     updatedAt: new Date().toISOString(),
@@ -4771,199 +4888,263 @@ function saveCompetence() {
       activeCompetenceKey,
       competences: competenceArchive
     }));
-    const syncing = queueSharedStateSave();
-    if (!syncing) {
-      setStorageStatus(`Salvo automaticamente neste navegador • ${new Date(competenceArchive[key].updatedAt).toLocaleString('pt-BR')}`);
-    }
-    storageNoticeShown = false;
     renderCompetenceArchive();
-    return true;
+    document.getElementById('storage-status').textContent =
+      `Competência salva: ${label} • ${new Date().toLocaleTimeString('pt-BR')}`;
   } catch (error) {
-    document.getElementById('storage-status').textContent = 'Não foi possível salvar neste navegador. Exporte o backup JSON para não perder os dados.';
-    console.error('Falha ao salvar a competência no armazenamento local:', error);
+    console.error('Falha ao salvar competência no navegador:', error);
+    renderCompetenceArchive();
     if (!storageNoticeShown) {
-      alert('Não foi possível salvar os dados neste navegador. Exporte o backup JSON e verifique o espaço disponível.');
       storageNoticeShown = true;
+      alert('Não foi possível salvar automaticamente neste navegador (possível limite de espaço ou modo privado). Use "Exportar Backup JSON" para não perder seus dados.');
     }
+    document.getElementById('storage-status').textContent =
+      'Aviso: falha ao salvar no navegador. Exporte o Backup JSON.';
     return false;
   }
+  return queueSharedStateSave();
 }
 
-function restoreCompetence(item) {
+function restoreCompetence(entry) {
+  if (!entry) return;
   restoringCompetence = true;
-  let removedScheduleRecords = 0;
-  let normalizedEmployeeNames = false;
   try {
-    Object.entries(item.fields || {}).forEach(([id, value]) => {
-      if (INVOICE_STAGING_FIELD_IDS.has(id)) return;
-      const field = document.getElementById(id);
-      if (field && !field.readOnly) field.value = value;
+    document.getElementById('cfg-mes').value = entry.label;
+    Object.entries(entry.fields || {}).forEach(([id, val]) => {
+      const el = document.getElementById(id);
+      if (el) el.value = val;
     });
-    const savedScheduleRecords = item.state.scheduleRecords || [];
-    const currentScheduleRecords = savedScheduleRecords.filter((record) => {
-      const date = parseScheduleDate(record.dia);
-      return date && isDateInCurrentCompetence(date);
-    });
-    removedScheduleRecords = savedScheduleRecords.length - currentScheduleRecords.length;
-    const normalizedScheduleRecords = currentScheduleRecords.map((record) => {
-      if (typeof record.nome !== 'string') return record;
-      const name = normalizeName(record.nome);
-      if (name === record.nome) return record;
-      normalizedEmployeeNames = true;
-      return { ...record, nome: name };
-    });
+    const savedState = entry.state || {};
     state = {
-      materials: item.state.materials || JSON.parse(JSON.stringify(INITIAL_MATERIALS)),
-      quality: item.state.quality || JSON.parse(JSON.stringify(QUALITY_QUESTIONS)),
-      scheduleRecords: normalizedScheduleRecords,
-      invoices: item.state.invoices || [],
+      materials: JSON.parse(JSON.stringify(savedState.materials || INITIAL_MATERIALS)),
+      quality: JSON.parse(JSON.stringify(savedState.quality || QUALITY_QUESTIONS)),
+      scheduleRecords: JSON.parse(JSON.stringify(savedState.scheduleRecords || [])),
+      invoices: JSON.parse(JSON.stringify(savedState.invoices || [])),
       summary: {}
     };
+    activeCompetenceKey = competenceKey(entry.label);
     renderMaterialsTable();
-    renderQualityTable();
     renderInvoiceList();
+    renderInvoiceItemRows();
+    renderQualityTable();
     populateEmployeeFilter();
     recalculateAll();
     renderJornadaTables();
   } finally {
     restoringCompetence = false;
   }
-  if (normalizedEmployeeNames && !sharedStateReady) sharedEmployeeNamesNeedSync = true;
-  if (removedScheduleRecords || normalizedEmployeeNames) {
-    saveCompetence();
-  }
-  if (removedScheduleRecords) {
-    alert(`${removedScheduleRecords} registro(s) de ponto fora da competência ${document.getElementById('cfg-mes').value} foram ignorados e removidos do histórico dessa competência.`);
-  }
 }
 
 function loadCompetenceFromArchive(key) {
-  const item = competenceArchive[key];
-  if (!item) return;
-  activeCompetenceKey = key;
-  restoreCompetence(item);
-  document.getElementById('storage-status').textContent = `Competência carregada: ${item.label}. Alterações serão salvas automaticamente.`;
-}
-
-function restoreSavedCompetence() {
-  const raw = localStorage.getItem(COMPETENCE_STORAGE_KEY);
-  if (!raw) return false;
-  const saved = JSON.parse(raw);
-  if (!saved.competences || !Object.keys(saved.competences).length) return false;
-  competenceArchive = saved.competences;
-  activeCompetenceKey = saved.activeCompetenceKey || Object.keys(competenceArchive)[0];
-  const item = competenceArchive[activeCompetenceKey];
-  if (!item) throw new Error('A competência ativa não foi encontrada no arquivo local.');
-  restoreCompetence(item);
+  if (!key) return;
+  if (currentUserRole !== 'consultation' && !saveCompetence()) {
+    document.getElementById('competence-archive-select').value = activeCompetenceKey;
+    syncHeaderCompetenceOptions();
+    return;
+  }
+  const entry = competenceArchive[key];
+  if (!entry) return;
+  restoreCompetence(entry);
   renderCompetenceArchive();
-  return true;
+  document.getElementById('storage-status').textContent =
+    `Competência carregada: ${entry.label}. Alterações salvas neste navegador.`;
 }
 
-function nextCompetenceLabel(label) {
-  const match = label.trim().match(/^([a-záàâãéêíóôõúç]+)\s*\/\s*(\d{4})$/i);
-  if (!match) return null;
-  const monthIndex = MONTH_NAMES_PT.indexOf(match[1].toLocaleLowerCase('pt-BR'));
-  if (monthIndex < 0) return null;
-  const nextIndex = (monthIndex + 1) % 12;
-  const nextYear = Number(match[2]) + (nextIndex === 0 ? 1 : 0);
-  return `${MONTH_NAMES_PT[nextIndex][0].toLocaleUpperCase('pt-BR')}${MONTH_NAMES_PT[nextIndex].slice(1)}/${nextYear}`;
+function formatQuantity(val) {
+  const num = Number(val) || 0;
+  return num.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 4 });
 }
 
 function startNextCompetence() {
-  const currentLabel = document.getElementById('cfg-mes').value.trim();
-  const nextLabel = nextCompetenceLabel(currentLabel);
-  if (!nextLabel) {
-    alert('Informe o mês no formato "Mês/AAAA" para iniciar a próxima competência.');
+  if (currentUserRole === 'consultation') {
+    alert('Seu perfil está em modo de consulta e não pode encerrar competências.');
     return;
   }
-  if (competenceArchive[competenceKey(nextLabel)] &&
-      !confirm(`A competência ${nextLabel} já possui dados salvos. Deseja carregá-la em vez de criar uma nova?`)) return;
+  if (!saveCompetence()) return;
+  const current = getCurrentCompetenceMonth();
+  let nextLabel = '';
+  if (current) {
+    const nextMonth = current.month === 12 ? 1 : current.month + 1;
+    const nextYear = current.month === 12 ? current.year + 1 : current.year;
+    const monthName = MONTH_NAMES_PT[nextMonth - 1];
+    nextLabel = `${monthName[0].toLocaleUpperCase('pt-BR')}${monthName.slice(1)}/${nextYear}`;
+  } else {
+    nextLabel = prompt('Informe o nome da nova competência (ex.: Dezembro/2026):', '');
+  }
+  if (!nextLabel || !nextLabel.trim()) return;
+  nextLabel = nextLabel.trim();
 
-  saveCompetence();
-  const existingKey = competenceKey(nextLabel);
-  if (competenceArchive[existingKey]) {
-    loadCompetenceFromArchive(existingKey);
+  const previousLabel = document.getElementById('cfg-mes').value;
+  if (!confirm(`Encerrar ${previousLabel} (mantendo-a salva no histórico) e iniciar ${nextLabel} com novos lançamentos de ponto, materiais, VT/Creche e IMR?`)) {
     return;
   }
+
   document.getElementById('cfg-mes').value = nextLabel;
   document.getElementById('cfg-dias-faturados').value = 30;
-  document.getElementById('cfg-dias-uteis').value = 22;
-  document.getElementById('cfg-tolerancia').value = 15;
-  document.getElementById('cfg-modo-jornada').value = 'tolerancia';
+  document.getElementById('vt-dias-descontar').value = 0;
+  document.getElementById('creche-valor-pago').value = 0;
+  document.getElementById('vt-obs').value = '';
   document.getElementById('imr-ind1').value = 10;
   document.getElementById('imr-ind2').value = 20;
   document.getElementById('imr-ind3').value = 25;
   document.getElementById('imr-ind4').value = 20;
   document.getElementById('imr-comentario').value = '';
-  document.getElementById('vt-dif-mensal').value = 0;
-  document.getElementById('vt-dias-descontar').value = 0;
-  document.getElementById('creche-dif-mensal').value = 0;
-  document.getElementById('creche-valor-pago').value = 0;
-  document.getElementById('vt-obs').value = '';
-  const materialsTemplate = contractRegistry[activeContractId]?.materialsTemplate || INITIAL_MATERIALS;
-  state.materials = materialsTemplate.map((material) => ({
-    ...material,
-    qtdMes: material.qtdAno / 12
+
+  const templateMaterials = contractRegistry[activeContractId]?.materialsTemplate;
+  state.materials = (templateMaterials || INITIAL_MATERIALS).map(m => ({
+    ...m,
+    qtdMes: templateMaterials ? Number(m.qtdMes ?? (Number(m.qtdAno || 0) / 12)) : m.qtdAno / 12
   }));
   state.quality = JSON.parse(JSON.stringify(QUALITY_QUESTIONS));
   state.scheduleRecords = [];
   state.invoices = [];
+
   renderMaterialsTable();
-  renderQualityTable();
   renderInvoiceList();
+  renderInvoiceItemRows();
+  renderQualityTable();
   populateEmployeeFilter();
   recalculateAll();
   renderJornadaTables();
+  saveCompetence();
+  document.getElementById('storage-status').textContent =
+    `Nova competência iniciada: ${nextLabel}. ${previousLabel} permanece salva no histórico.`;
 }
 
-// Drag & Drop CSV
-const dz = document.getElementById('csv-dropzone');
-dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('dragover'); });
-dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
-dz.addEventListener('drop', (e) => {
-  e.preventDefault();
-  dz.classList.remove('dragover');
-  if (e.dataTransfer.files.length) {
-    handleScheduleFileUpload({ target: { files: e.dataTransfer.files } });
+function renderCompetenceArchive() {
+  const select = document.getElementById('competence-archive-select');
+  if (!select) return;
+  const keys = Object.keys(competenceArchive);
+  select.innerHTML = '';
+  if (!keys.length) {
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = 'Nenhuma competência salva';
+    select.appendChild(opt);
+    syncHeaderCompetenceOptions();
+    return;
   }
-});
+  keys.forEach(k => {
+    const opt = document.createElement('option');
+    opt.value = k;
+    opt.textContent = competenceArchive[k].label;
+    select.appendChild(opt);
+  });
+  if (activeCompetenceKey && competenceArchive[activeCompetenceKey]) {
+    select.value = activeCompetenceKey;
+  }
+  syncHeaderCompetenceOptions();
+}
+
+function resetToNov2026Defaults() {
+  if (currentUserRole === 'consultation') {
+    alert('Seu perfil está em modo de consulta e não pode restaurar os dados de exemplo.');
+    return;
+  }
+  if (!confirm('Restaurar os dados de exemplo de Novembro/2026 (8 dias, 6 colaboradoras e CSV de 23 a 30/11/2026)?')) return;
+  document.getElementById('cfg-orgao').value = 'IFC — Campus São Bento do Sul';
+  document.getElementById('cfg-empresa').value = 'Marke Soluções Urbanas e Ambientais Ltda';
+  document.getElementById('cfg-cnpj').value = '01.010.185/0001-88';
+  document.getElementById('cfg-contrato').value = 'Contrato 180/2026 (Pregão 429/2026)';
+  document.getElementById('cfg-pregao').value = '429/2026';
+  document.getElementById('cfg-processo').value = '';
+  document.getElementById('cfg-objeto').value = '';
+  document.getElementById('cfg-vigencia-inicio').value = '';
+  document.getElementById('cfg-vigencia-fim').value = '';
+  document.getElementById('cfg-gestor').value = 'Francisco Sousa / Larissa Merlo Morales da Silva';
+  document.getElementById('cfg-mes').value = 'Novembro/2026';
+  document.getElementById('cfg-dias-faturados').value = 8;
+  document.getElementById('cfg-dias-uteis').value = 22;
+  document.getElementById('cfg-min-dia').value = 480;
+  document.getElementById('cfg-valor-posto').value = 2049.30;
+  document.getElementById('cfg-qtd-postos').value = 6;
+  document.getElementById('cfg-edital-ref').value = 'subitem 7.5.4 do Termo de Referência, anexo do Edital 90181/2026';
+  document.getElementById('cfg-tolerancia').value = 15;
+  document.getElementById('cfg-modo-jornada').value = 'tolerancia';
+  document.getElementById('vt-dif-mensal').value = 220.04;
+  document.getElementById('vt-dias-descontar').value = 36;
+  document.getElementById('creche-dif-mensal').value = 173.33;
+  document.getElementById('creche-valor-pago').value = 0.00;
+  document.getElementById('vt-obs').value = 'Referente a 6 dias úteis x 06 colaboradores que não recebem o VT. Nenhuma colaboradora recebe reembolso creche.';
+  document.getElementById('imr-ind1').value = 10;
+  document.getElementById('imr-ind2').value = 20;
+  document.getElementById('imr-ind3').value = 25;
+  document.getElementById('imr-ind4').value = 20;
+  document.getElementById('imr-comentario').value = '';
+
+  state.materials = JSON.parse(JSON.stringify(INITIAL_MATERIALS));
+  state.quality = JSON.parse(JSON.stringify(QUALITY_QUESTIONS));
+  state.invoices = [];
+  renderMaterialsTable();
+  renderInvoiceList();
+  renderInvoiceItemRows();
+  renderQualityTable();
+  parseCSVContent(SAMPLE_CSV_TEXT);
+}
+
+function attachApplicationListeners() {
+  if (applicationListenersAttached) return;
+  applicationListenersAttached = true;
+
+  document.querySelectorAll('main input, main select, main textarea').forEach(el => {
+    if (el.id === 'competence-archive-select' || el.id === 'header-competence-select' ||
+        el.id === 'filter-emp-select' || el.id === 'employee-name-input' ||
+        el.id === 'anexo-ix-sheet-select' || el.closest('#contract-management-card') ||
+        el.closest('#access-management-card') || INVOICE_STAGING_FIELD_IDS.has(el.id)) {
+      return;
+    }
+    el.addEventListener('input', () => {
+      clearTimeout(saveInputTimeout);
+      saveInputTimeout = setTimeout(saveCompetence, 250);
+    });
+  });
+
+  window.addEventListener('beforeunload', () => {
+    if (currentUserRole === 'consultation') return;
+    clearTimeout(saveInputTimeout);
+    saveCompetence();
+  });
+}
 
 function initializeLocalApplication() {
   restoreEmployeeRegistry();
-  try {
-    if (!restoreSavedCompetence()) resetToNov2026Defaults(true);
-  } catch (error) {
-    console.error('Não foi possível carregar as competências salvas:', error);
-    alert('Não foi possível ler os dados salvos neste navegador. Os dados de exemplo serão carregados; exporte backups anteriores para recuperar informações.');
-    competenceArchive = {};
-    activeCompetenceKey = '';
-    resetToNov2026Defaults(true);
-  }
-  restoreAnexoIXWorkbook();
   renderEmployeeRegistry();
-  renderCompetenceArchive();
+  populateEmployeeFilter();
+  renderMaterialsTable();
+  renderInvoiceList();
   renderInvoiceItemRows();
-  renderContractSelector();
-  if (!applicationListenersAttached) {
-    document.querySelectorAll('input[id], select[id], textarea[id]').forEach((field) => {
-      field.addEventListener('input', () => {
-        clearTimeout(saveInputTimeout);
-        saveInputTimeout = setTimeout(saveCompetence, 350);
-      });
-    });
-    document.getElementById('cfg-mes').addEventListener('change', keepOnlyCurrentMonthSchedule);
-    applicationListenersAttached = true;
+  renderQualityTable();
+  restoreAnexoIXWorkbook();
+
+  let restored = false;
+  try {
+    const raw = localStorage.getItem(COMPETENCE_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.competences && typeof parsed.competences === 'object') {
+        competenceArchive = parsed.competences;
+        const targetKey = parsed.activeCompetenceKey && competenceArchive[parsed.activeCompetenceKey]
+          ? parsed.activeCompetenceKey
+          : Object.keys(competenceArchive)[0];
+        if (targetKey && competenceArchive[targetKey]) {
+          restoreCompetence(competenceArchive[targetKey]);
+          restored = true;
+        }
+      }
+    }
+  } catch (error) {
+    console.error('Não foi possível ler o histórico salvo no navegador:', error);
   }
-  setRolePermissions(currentUserRole);
-  if (window.location.hash) activateTab(window.location.hash);
+
+  if (!restored) {
+    parseCSVContent(SAMPLE_CSV_TEXT);
+  }
+  renderCompetenceArchive();
+  attachApplicationListeners();
 }
 
 window.addEventListener('DOMContentLoaded', () => {
-  initializeStorage().catch((error) => {
-    console.error('Falha ao inicializar o armazenamento compartilhado:', error);
-    showAuthScreen();
-    setAuthStatus(`Falha ao iniciar o sistema: ${error.message || 'erro desconhecido'}`, true);
-  });
+  initializeStorage();
 });
 </script>
 </body>
