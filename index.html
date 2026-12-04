@@ -2352,9 +2352,8 @@ async function loadSharedApplication(user) {
   sharedLoadPromise = (async () => {
     currentUserRole = await fetchCurrentAppRole(user);
     const row = await fetchSharedRow();
-    const hasPayload = row?.payload && typeof row.payload === 'object' && Object.keys(row.payload).length > 0;
     let sharedRowExists = Boolean(row);
-    if (hasPayload) {
+    if (row) {
       applySharedSnapshot(row.payload);
       sharedUpdatedAt = row.updated_at;
     } else {
@@ -2368,40 +2367,25 @@ async function loadSharedApplication(user) {
         initializeLocalApplication();
       }
       persistLocalContractCatalog();
-      const snapshot = getSharedSnapshot();
-      if (row) {
-        const { data, error } = await supabaseClient
-          .from(SHARED_STATE_TABLE)
-          .update({
-            payload: snapshot,
-            updated_by: user.id
-          })
-          .eq('id', 'global')
-          .select('updated_at')
-          .single();
-        if (error) throw error;
-        sharedUpdatedAt = data.updated_at;
+      const { data, error } = await supabaseClient
+        .from(SHARED_STATE_TABLE)
+        .insert({
+          id: 'global',
+          payload: getSharedSnapshot(),
+          updated_by: user.id
+        })
+        .select('updated_at')
+        .single();
+      if (error?.code === '23505') {
+        const concurrentRow = await fetchSharedRow();
+        if (!concurrentRow) throw error;
+        sharedRowExists = true;
+        applySharedSnapshot(concurrentRow.payload);
+        sharedUpdatedAt = concurrentRow.updated_at;
+      } else if (error) {
+        throw error;
       } else {
-        const { data, error } = await supabaseClient
-          .from(SHARED_STATE_TABLE)
-          .insert({
-            id: 'global',
-            payload: snapshot,
-            updated_by: user.id
-          })
-          .select('updated_at')
-          .single();
-        if (error?.code === '23505') {
-          const concurrentRow = await fetchSharedRow();
-          if (!concurrentRow) throw error;
-          sharedRowExists = true;
-          applySharedSnapshot(concurrentRow.payload);
-          sharedUpdatedAt = concurrentRow.updated_at;
-        } else if (error) {
-          throw error;
-        } else {
-          sharedUpdatedAt = data.updated_at;
-        }
+        sharedUpdatedAt = data.updated_at;
       }
     }
 
@@ -4428,81 +4412,105 @@ function renderPDFPreview() {
           <tbody>
             <tr style="background:#fff9c4; font-weight:800;">
               <td>${fmtBRL(s.valorMensalSemIMR)}</td>
-              <td class="center">${s.faixaIMRTexto}</td>
+              <td class="center">${fmtNum(s.fatorIMR)}</td>
               <td class="num">${fmtBRL(s.valorFinalNF)}</td>
             </tr>
           </tbody>
         </table>
 
-        <div class="pdf-section-title">APURAÇÃO DO DESCONTO DE VALE TRANSPORTE E REEMBOLSO CRECHE</div>
+        <div class="pdf-section-title">APURAÇÃO DO DESCONTO DO VALE TRANSPORTE E REEMBOLSO CRECHE</div>
         <table class="pdf-table">
-          <tr><th style="width:45%;">Valor Mensal com VT (Base Proporcional − Glosa Faltas)</th><td class="num"><strong>${fmtBRL(s.valorMensalComVT)}</strong></td></tr>
-          <tr><th>Diferença VT Mensal (Referência Integral)</th><td class="num">${fmtBRL(s.difVTMensal)}</td></tr>
-          <tr><th>Valor Mensal sem VT</th><td class="num">${fmtBRL(s.valorMensalSemVT)}</td></tr>
-          <tr><th>Diferença VT Diário (por colaborador/dia útil)</th><td class="num">${fmtBRL(s.difVTDiario)}</td></tr>
-          <tr><th>Quantidade de dias de VT não pago</th><td class="num"><strong>${s.diasVTDescontar}</strong></td></tr>
-          <tr><th>Valor a descontar (Vale Transporte)</th><td class="num" style="color:#b91c1c;"><strong>${fmtBRL(s.valorDescontarVT)}</strong></td></tr>
-          <tr><th>Diferença Reembolso Creche (Mensal)</th><td class="num">${fmtBRL(s.difCrecheMensal)}</td></tr>
-          <tr><th>Valor pago reembolso creche (+ 1,64%)</th><td class="num">${fmtBRL(s.pagoCreche)}</td></tr>
-          <tr><th>Valor a descontar Reembolso Creche</th><td class="num" style="color:#b91c1c;"><strong>${fmtBRL(s.valorDescontarCreche)}</strong></td></tr>
-          <tr style="background:#d4edda; font-weight:800;">
-            <th>Valor Mensal (sem IMR)</th><td class="num">${fmtBRL(s.valorMensalSemIMR)}</td>
-          </tr>
+          <thead><tr><th>Descrição</th><th class="num">Valor</th></tr></thead>
+          <tbody>
+            <tr><td>Valor Mensal com VT</td><td class="num">${fmtBRL(s.valorMensalComVT)}</td></tr>
+            <tr><td>Valor Mensal sem VT</td><td class="num">${fmtBRL(s.valorMensalSemVT)}</td></tr>
+            <tr><td>Diferença VT Mensal</td><td class="num">${fmtBRL(s.difVTMensal)}</td></tr>
+            <tr><td>Diferença VT Diário por Funcionário</td><td class="num">${fmtBRL(s.difVTDiario)}</td></tr>
+            <tr><td>Quantidade de dias que o VT não foi pago (descontar)</td><td class="num">${s.diasVTDescontar}</td></tr>
+            <tr><td>Valor a Descontar VT</td><td class="num">${fmtBRL(s.valorDescontarVT)}</td></tr>
+            <tr><td>Diferença Reembolso Creche Mensal</td><td class="num">${fmtBRL(s.difCrecheMensal)}</td></tr>
+            <tr><td>Valor Pago Reembolso Creche</td><td class="num">${fmtBRL(s.pagoCreche)}</td></tr>
+            <tr><td>Valor a Descontar Reembolso Creche</td><td class="num">${fmtBRL(s.valorDescontarCreche)}</td></tr>
+            <tr style="background:#d4edda; font-weight:700;"><td>Valor Mensal (sem IMR)</td><td class="num">${fmtBRL(s.valorMensalSemIMR)}</td></tr>
+            <tr><td>IMR</td><td class="num">${fmtNum(s.fatorIMR * 100)}%</td></tr>
+            <tr style="background:#fff9c4; font-weight:800;"><td>Valor Mensal a Faturar (aplicado o IMR)</td><td class="num">${fmtBRL(s.valorFinalNF)}</td></tr>
+          </tbody>
         </table>
 
         <div class="pdf-box-note">
-          <strong>Observações da Fiscalização:</strong> ${vtObs}
+          O valor mensal medido dos serviços e materiais entregues ficou em <strong>${fmtBRL(s.valorMensalMedido)}</strong>. O valor proporcional a ${mes} (${s.diasFaturados} dias) ficou em <strong>${fmtBRL(s.valorProporcionalMes)}</strong>. Após a dedução das faltas não repostas no valor de <strong>${fmtBRL(s.totalGlosaFaltas)}</strong>, o valor mensal com VT ficou em <strong>${fmtBRL(s.valorMensalComVT)}</strong>. ${vtObs}
         </div>
       </div>
     `;
   }
 
-  // PÁGINA DO CÁLCULO MENSAL DE JORNADA (IDÊNTICA AO PDF CÁLCULO MENSAL DE JORNADA.PDF)
+  // PÁGINAS DE CÁLCULO MENSAL DE JORNADA POR FUNCIONÁRIA (MODELO OFICIAL)
   if (type === 'completo' || type === 'jornada') {
-    const emps = Object.values(s.empMap);
-    html += `
-      <div class="pdf-page">
-        <div class="pdf-header-bar">
-          <div>
-            <h2>CÁLCULO MENSAL DE JORNADA E GLOSA POR POSTO</h2>
-            <div style="font-size:8.5pt;">${orgao} • ${empresa}</div>
-          </div>
-          <div class="pdf-meta"><strong>Competência:</strong> ${mes}<br><strong>Base Posto:</strong> ${fmtBRL(s.valorPosto)}</div>
-        </div>
-
-        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
-          ${emps.map(emp => `
-            <div style="border:1px solid #999; padding:5px; font-size:7.6pt;">
-              <div style="background:#e6ece8; font-weight:700; padding:3px 5px; margin-bottom:4px;">Funcionário: ${emp.nome}</div>
-              <table class="pdf-table" style="font-size:7.3pt; margin-bottom:4px;">
-                <thead>
-                  <tr><th>Data</th><th class="num">Min. Trab.</th><th class="num">Min. Não Trab.</th><th class="num">Glosa</th></tr>
-                </thead>
-                <tbody>
-                  ${emp.rows.map(r => `
-                    <tr>
-                      <td>${r.dia}</td>
-                      <td class="num">${r.pendente ? 'Pendente' : r.minTrab}</td>
-                      <td class="num">${r.pendente ? '—' : r.minAus}</td>
-                      <td class="num">${r.pendente ? '—' : fmtBRL(r.glosaDia)}</td>
-                    </tr>
-                  `).join('')}
-                  <tr style="font-weight:700; background:#f2f5f3;">
-                    <td colspan="2">Total Glosa por Funcionário</td>
-                    <td class="num">${emp.minAus}</td>
-                    <td class="num">${fmtBRL(emp.glosa)}</td>
-                  </tr>
-                </tbody>
-              </table>
+    Object.values(s.empMap).forEach(emp => {
+      html += `
+        <div class="pdf-page">
+          <div class="pdf-header-bar">
+            <div>
+              <h2>GLOSA POR DIA DE POSTO AUSENTE SEM SUBSTITUIÇÃO/REPOSIÇÃO</h2>
+              <div style="font-size:8.5pt;">${orgao} • ${empresa}</div>
             </div>
-          `).join('')}
-        </div>
+            <div class="pdf-meta"><strong>Cálculo Mensal de Jornada</strong><br>${mes}</div>
+          </div>
 
-        <div class="pdf-box-note" style="margin-top:10px;">
-          <strong>Memória da Glosa (Cláusula Contratual):</strong> Conforme ${editalRef}, o cálculo é obtido por: <code>((Valor do Posto ${fmtBRL(s.valorPosto)} ÷ ${s.diasUteis} dias úteis) ÷ ${s.minDia} minutos) × Minutos não trabalhados</code>. Glosa total consolidada da equipe no mês: <strong>${fmtBRL(s.totalGlosaFaltas)}</strong>.
+          <table class="pdf-table">
+            <thead>
+              <tr>
+                <th>Mês de Referência</th>
+                <th class="center">Nº Médio de Dias Úteis</th>
+                <th class="num">Valor Posto de Trabalho</th>
+                <th class="center">Minutos por Dia de Trabalho</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>${mes}</td>
+                <td class="center">${s.diasUteis}</td>
+                <td class="num">${fmtBRL(s.valorPosto)}</td>
+                <td class="center">${s.minDia}</td>
+              </tr>
+              <tr>
+                <th>Funcionário</th>
+                <td colspan="3" style="background:#ffe082; font-weight:700;">${emp.nome}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <table class="pdf-table">
+            <thead>
+              <tr>
+                <th>Faltas / Data</th>
+                <th class="num">Minutos Trabalhados</th>
+                <th class="num">Minutos Não Trabalhados</th>
+                <th class="num">Glosa Minutos por Dia</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${emp.rows.map(r => `
+                <tr>
+                  <td>${r.dia}${r.feriado ? ` — ${r.feriado}` : ''}</td>
+                  <td class="num">${r.pendente ? 'Pendente' : r.minTrab}</td>
+                  <td class="num">${r.pendente ? '—' : r.minAus}</td>
+                  <td class="num">${r.pendente ? '—' : fmtBRL(r.glosaDia)}</td>
+                </tr>
+              `).join('')}
+              <tr style="background:#e6ece8; font-weight:800;">
+                <td colspan="3">Total Glosa por Funcionário</td>
+                <td class="num">${fmtBRL(emp.glosa)}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="pdf-box-note">
+            Desconto calculado conforme <strong>${editalRef}</strong>.
+          </div>
         </div>
-      </div>
-    `;
+      `;
+    });
   }
 
   area.innerHTML = html;
@@ -4510,11 +4518,11 @@ function renderPDFPreview() {
 
 function downloadGeneratedPDF() {
   const element = document.getElementById('pdf-printable-area');
-  const mes = document.getElementById('cfg-mes').value.replace(/[^a-zA-Z0-9]/g, '_');
-  const tipo = document.getElementById('pdf-doc-type').value;
+  const mes = (document.getElementById('cfg-mes').value || 'Competencia').replace(/[^\w-]+/g, '_');
+  const type = document.getElementById('pdf-doc-type').value;
   const opt = {
     margin: 0,
-    filename: `IFC_Fiscalizacao_${tipo}_${mes}.pdf`,
+    filename: `Sistema_Gestao_Contrato_IFC_${type}_${mes}.pdf`,
     image: { type: 'jpeg', quality: 0.98 },
     html2canvas: { scale: 2, useCORS: true },
     jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
@@ -4523,71 +4531,112 @@ function downloadGeneratedPDF() {
 }
 
 // ============================================================================
-// 8. NAVEGAÇÃO ENTRE ABAS, PERSISTÊNCIA POR COMPETÊNCIA E INICIALIZAÇÃO
+// 8. NAVEGAÇÃO HASH (ESTILO GITHUB PAGES) & BACKUP
 // ============================================================================
-const MONTH_NAMES_PT = [
-  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
-  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'
-];
-const STATIC_HOLIDAYS = {
-  '1-1': 'Confraternização Universal',
-  '4-21': 'Tiradentes',
-  '5-1': 'Dia do Trabalho',
-  '9-7': 'Independência do Brasil',
-  '9-23': 'Aniversário de São Bento do Sul',
-  '10-12': 'Nossa Senhora Aparecida',
-  '11-2': 'Finados',
-  '11-15': 'Proclamação da República',
-  '11-20': 'Dia Nacional de Zumbi e da Consciência Negra',
-  '12-25': 'Natal'
-};
-
-function competenceKey(label) {
-  return String(label || '')
-    .trim()
-    .toLocaleLowerCase('pt-BR')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/\s+/g, '');
+function navigateTo(tabId) {
+  window.location.hash = tabId;
+  activateTab(tabId);
 }
 
-function parseCompetenceMonth(label) {
-  const match = String(label || '').trim().match(/^([a-zA-ZÀ-ÿ]+)\s*\/\s*(\d{4})$/);
+function activateTab(tabId) {
+  const cleanId = (tabId || 'visao-geral').replace('#', '');
+  const targetPanel = document.getElementById(`tab-${cleanId}`);
+  if (!targetPanel) return;
+
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('#main-nav a').forEach(a => a.classList.remove('active'));
+
+  targetPanel.classList.add('active');
+  const activeLink = document.querySelector(`#main-nav a[data-tab="${cleanId}"]`);
+  if (activeLink) activeLink.classList.add('active');
+  if (cleanId === 'funcionarias') {
+    renderContractRegistry();
+    if (currentUserRole === 'administrator') loadAppUsers();
+  }
+}
+
+window.addEventListener('hashchange', () => activateTab(window.location.hash));
+
+function exportAllJSON() {
+  if (currentUserRole !== 'consultation') saveCompetence();
+  const sharedSnapshot = getSharedSnapshot();
+  const blob = new Blob([JSON.stringify({
+    exportedAt: new Date().toISOString(),
+    activeContractId,
+    ...sharedSnapshot
+  }, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `backup_fiscalizacao_imr_${Date.now()}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function resetToNov2026Defaults(skipConfirm = false) {
+  if (activeContractId && activeContractId !== 'contrato-atual') {
+    alert('Os dados de exemplo pertencem ao contrato atual e não podem ser carregados em outro contrato.');
+    return;
+  }
+  if (!skipConfirm && !confirm("Restaurar os dados de exemplo de Novembro/2026? As informações da competência atual serão mantidas no histórico.")) return;
+  if (!skipConfirm) saveCompetence();
+  document.getElementById('cfg-mes').value = "Novembro/2026";
+  document.getElementById('cfg-dias-faturados').value = 8;
+  document.getElementById('cfg-dias-uteis').value = 22;
+  document.getElementById('cfg-min-dia').value = 480;
+  document.getElementById('cfg-valor-posto').value = 2049.30;
+  document.getElementById('cfg-qtd-postos').value = 6;
+  document.getElementById('vt-dif-mensal').value = 220.04;
+  document.getElementById('vt-dias-descontar').value = 36;
+  document.getElementById('creche-dif-mensal').value = 173.33;
+  document.getElementById('creche-valor-pago').value = 0.00;
+  document.getElementById('imr-ind1').value = 10;
+  document.getElementById('imr-ind2').value = 20;
+  document.getElementById('imr-ind3').value = 25;
+  document.getElementById('imr-ind4').value = 20;
+
+  state.materials = JSON.parse(JSON.stringify(INITIAL_MATERIALS));
+  state.quality = JSON.parse(JSON.stringify(QUALITY_QUESTIONS));
+  state.invoices = [];
+  parseCSVContent(SAMPLE_CSV_TEXT);
+  renderMaterialsTable();
+  renderQualityTable();
+  renderInvoiceList();
+  recalculateAll();
+}
+
+const MONTH_NAMES_PT = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+function getCurrentCompetenceMonth() {
+  const match = document.getElementById('cfg-mes').value.trim().match(/^([a-záàâãéêíóôõúç]+)\s*\/\s*(\d{4})$/i);
   if (!match) return null;
-  const normalizedMonth = match[1]
-    .toLocaleLowerCase('pt-BR')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
-  const monthIndex = MONTH_NAMES_PT.findIndex(month =>
-    month.normalize('NFD').replace(/[\u0300-\u036f]/g, '') === normalizedMonth
-  );
+  const monthIndex = MONTH_NAMES_PT.indexOf(match[1].toLocaleLowerCase('pt-BR'));
   if (monthIndex < 0) return null;
   return { month: monthIndex + 1, year: Number(match[2]) };
 }
 
-function getCurrentCompetenceMonth() {
-  return parseCompetenceMonth(document.getElementById('cfg-mes').value);
-}
-
-function parseScheduleDate(dia) {
-  const match = String(dia || '').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (!match) return null;
-  const day = Number(match[1]);
-  const month = Number(match[2]);
-  const year = Number(match[3]);
-  const date = new Date(year, month - 1, day);
-  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
-    return null;
+function parseScheduleDate(value) {
+  const raw = String(value).trim();
+  let day, month, year;
+  let match = raw.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2}|\d{4})$/);
+  if (match) {
+    day = Number(match[1]);
+    month = Number(match[2]);
+    year = Number(match[3]);
+    if (year < 100) year += 2000;
+  } else {
+    match = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (!match) return null;
+    year = Number(match[1]);
+    month = Number(match[2]);
+    day = Number(match[3]);
   }
+  const parsed = new Date(year, month - 1, day);
+  if (parsed.getFullYear() !== year || parsed.getMonth() + 1 !== month || parsed.getDate() !== day) return null;
   return { day, month, year };
 }
 
-function isDateInCurrentCompetence(date) {
-  const current = getCurrentCompetenceMonth();
-  return Boolean(current && date.month === current.month && date.year === current.year);
-}
-
-function getEasterDate(year) {
+function getEasterSunday(year) {
   const a = year % 19;
   const b = Math.floor(year / 100);
   const c = year % 100;
@@ -4605,65 +4654,86 @@ function getEasterDate(year) {
   return new Date(year, month - 1, day);
 }
 
-function shiftDate(baseDate, days) {
-  const shifted = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + days);
-  return { day: shifted.getDate(), month: shifted.getMonth() + 1, year: shifted.getFullYear() };
-}
-
 function getHolidayForDate(date) {
-  const staticHoliday = STATIC_HOLIDAYS[`${date.month}-${date.day}`];
-  if (staticHoliday) return { name: staticHoliday };
+  const fixedHolidays = {
+    '1-1': 'Confraternização Universal',
+    '4-21': 'Tiradentes',
+    '5-1': 'Dia Mundial do Trabalho',
+    '9-7': 'Independência do Brasil',
+    '9-23': 'Aniversário de São Bento do Sul',
+    '10-12': 'Nossa Senhora Aparecida',
+    '11-2': 'Finados',
+    '11-15': 'Proclamação da República',
+    '11-20': 'Dia Nacional de Zumbi e da Consciência Negra',
+    '12-25': 'Natal'
+  };
+  const key = `${date.month}-${date.day}`;
+  if (fixedHolidays[key]) return { name: fixedHolidays[key] };
 
-  const easter = getEasterDate(date.year);
-  const movableHolidays = [
-    { ...shiftDate(easter, -48), name: 'Carnaval (Segunda-feira)' },
-    { ...shiftDate(easter, -47), name: 'Carnaval (Terça-feira)' },
-    { ...shiftDate(easter, -46), name: 'Quarta-feira de Cinzas' },
-    { ...shiftDate(easter, -2), name: 'Sexta-feira Santa' },
-    { ...shiftDate(easter, 60), name: 'Corpus Christi' }
-  ];
-  const movableHoliday = movableHolidays.find(holiday =>
-    holiday.day === date.day && holiday.month === date.month && holiday.year === date.year
-  );
-  return movableHoliday ? { name: movableHoliday.name } : null;
-}
-
-function getNextCompetenceLabel(label) {
-  const parsed = parseCompetenceMonth(label);
-  if (parsed) {
-    const nextMonth = parsed.month === 12 ? 1 : parsed.month + 1;
-    const nextYear = parsed.month === 12 ? parsed.year + 1 : parsed.year;
-    const name = MONTH_NAMES_PT[nextMonth - 1];
-    return `${name[0].toLocaleUpperCase('pt-BR')}${name.slice(1)}/${nextYear}`;
+  const easterSunday = getEasterSunday(date.year);
+  const goodFriday = new Date(easterSunday);
+  goodFriday.setDate(goodFriday.getDate() - 2);
+  if (date.month === goodFriday.getMonth() + 1 && date.day === goodFriday.getDate()) {
+    return { name: 'Sexta-feira Santa' };
   }
-  const now = new Date();
-  const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-  const name = MONTH_NAMES_PT[next.getMonth()];
-  return `${name[0].toLocaleUpperCase('pt-BR')}${name.slice(1)}/${next.getFullYear()}`;
+  const corpusChristi = new Date(easterSunday);
+  corpusChristi.setDate(corpusChristi.getDate() + 60);
+  if (date.month === corpusChristi.getMonth() + 1 && date.day === corpusChristi.getDate()) {
+    return { name: 'Corpus Christi' };
+  }
+
+  return null;
 }
 
 function formatQuantity(value) {
   return Number(value || 0).toLocaleString('pt-BR', { maximumFractionDigits: 4 });
 }
 
-function getCompetenceFieldValues() {
-  const fields = {};
-  const contractFieldIds = new Set(Object.values(CONTRACT_METADATA_FIELD_IDS));
-  document.querySelectorAll('main input[id], main select[id], main textarea[id]').forEach(el => {
-    if (el.id === 'competence-archive-select' || el.id === 'pdf-doc-type' ||
-        el.id === 'filter-emp-select' || el.id === 'mat-search' ||
-        el.id === 'anexo-ix-sheet-select' || el.id === 'employee-name-input' ||
-        contractFieldIds.has(el.id) || INVOICE_STAGING_FIELD_IDS.has(el.id) ||
-        el.closest('#contract-management-card, #access-management-card')) return;
-    fields[el.id] = el.value;
+function isDateInCurrentCompetence(date) {
+  const competence = getCurrentCompetenceMonth();
+  return Boolean(competence && date.month === competence.month && date.year === competence.year);
+}
+
+function keepOnlyCurrentMonthSchedule() {
+  const before = state.scheduleRecords.length;
+  state.scheduleRecords = state.scheduleRecords.filter((record) => {
+    const date = parseScheduleDate(record.dia);
+    return date && isDateInCurrentCompetence(date);
   });
-  return fields;
+  const removed = before - state.scheduleRecords.length;
+  if (removed) {
+    populateEmployeeFilter();
+    recalculateAll();
+    renderJornadaTables();
+    alert(`${removed} registro(s) fora de ${document.getElementById('cfg-mes').value} foram removidos da jornada exibida.`);
+  }
+}
+
+function getCompetenceFieldValues() {
+  const excludedIds = new Set([
+    'csv-file-input', 'mat-search', 'filter-emp-select', 'pdf-doc-type', 'employee-name-input',
+    'invoice-ocr-text', 'invoice-import-status', 'invoice-list-body'
+  ]);
+  const contractFieldIds = new Set(Object.values(CONTRACT_METADATA_FIELD_IDS));
+  const values = {};
+  document.querySelectorAll('input[id], select[id], textarea[id]').forEach((field) => {
+    if (!excludedIds.has(field.id) && !contractFieldIds.has(field.id) &&
+        !INVOICE_STAGING_FIELD_IDS.has(field.id) && !field.readOnly &&
+        !field.closest('#contract-management-card') && !field.closest('#access-management-card')) {
+      values[field.id] = field.value;
+    }
+  });
+  return values;
+}
+
+function competenceKey(label) {
+  return label.trim().toLocaleLowerCase('pt-BR');
 }
 
 function renderCompetenceArchive() {
   const select = document.getElementById('competence-archive-select');
   if (!select) return;
-  const entries = Object.entries(competenceArchive);
+  const entries = Object.entries(competenceArchive).sort((a, b) => b[1].updatedAt.localeCompare(a[1].updatedAt));
   select.replaceChildren();
   entries.forEach(([key, item]) => {
     const option = document.createElement('option');
@@ -4677,39 +4747,42 @@ function renderCompetenceArchive() {
 }
 
 function saveCompetence() {
-  if (restoringCompetence) return true;
-  if (currentUserRole === 'consultation') return false;
+  if (restoringCompetence) return false;
   const label = document.getElementById('cfg-mes').value.trim();
-  if (!label) return false;
+  if (!label) {
+    document.getElementById('storage-status').textContent = 'Informe o mês de referência antes de salvar.';
+    return false;
+  }
+  if (!getCurrentCompetenceMonth()) {
+    document.getElementById('storage-status').textContent = 'Use o formato Mês/AAAA para salvar a competência.';
+    return false;
+  }
   const key = competenceKey(label);
-  activeCompetenceKey = key;
   competenceArchive[key] = {
     label,
     updatedAt: new Date().toISOString(),
     fields: getCompetenceFieldValues(),
     state: JSON.parse(JSON.stringify(state))
   };
-  renderCompetenceArchive();
+  activeCompetenceKey = key;
   try {
     localStorage.setItem(COMPETENCE_STORAGE_KEY, JSON.stringify({
       activeCompetenceKey,
       competences: competenceArchive
     }));
-    if (!sharedStateReady) {
-      document.getElementById('storage-status').textContent =
-        `Competência salva: ${label} • ${new Date().toLocaleString('pt-BR')}`;
-      document.getElementById('storage-status').style.color = 'var(--muted)';
+    const syncing = queueSharedStateSave();
+    if (!syncing) {
+      setStorageStatus(`Salvo automaticamente neste navegador • ${new Date(competenceArchive[key].updatedAt).toLocaleString('pt-BR')}`);
     }
-    queueSharedStateSave();
+    storageNoticeShown = false;
+    renderCompetenceArchive();
     return true;
   } catch (error) {
-    console.error('Não foi possível salvar a competência neste navegador:', error);
-    document.getElementById('storage-status').textContent =
-      'Não foi possível salvar neste navegador. Exporte o Backup JSON.';
-    document.getElementById('storage-status').style.color = 'var(--danger)';
+    document.getElementById('storage-status').textContent = 'Não foi possível salvar neste navegador. Exporte o backup JSON para não perder os dados.';
+    console.error('Falha ao salvar a competência no armazenamento local:', error);
     if (!storageNoticeShown) {
+      alert('Não foi possível salvar os dados neste navegador. Exporte o backup JSON e verifique o espaço disponível.');
       storageNoticeShown = true;
-      alert('Não foi possível salvar as alterações neste navegador. Exporte o Backup JSON e verifique o espaço ou as permissões de armazenamento.');
     }
     return false;
   }
@@ -4717,47 +4790,49 @@ function saveCompetence() {
 
 function restoreCompetence(item) {
   restoringCompetence = true;
+  let removedScheduleRecords = 0;
+  let normalizedEmployeeNames = false;
   try {
-    const contractFieldIds = new Set(Object.values(CONTRACT_METADATA_FIELD_IDS));
     Object.entries(item.fields || {}).forEach(([id, value]) => {
-      if (contractFieldIds.has(id) || INVOICE_STAGING_FIELD_IDS.has(id)) return;
-      const el = document.getElementById(id);
-      if (el) el.value = value;
+      if (INVOICE_STAGING_FIELD_IDS.has(id)) return;
+      const field = document.getElementById(id);
+      if (field && !field.readOnly) field.value = value;
     });
-    const savedMaterials = new Map((item.state?.materials || []).map(m => [m.item, m]));
-    state.materials = INITIAL_MATERIALS.map(base => {
-      const saved = savedMaterials.get(base.item);
-      return saved
-        ? { ...base, ...saved, qtdMes: Number(saved.qtdMes) || 0 }
-        : { ...base, qtdMes: 0 };
+    const savedScheduleRecords = item.state.scheduleRecords || [];
+    const currentScheduleRecords = savedScheduleRecords.filter((record) => {
+      const date = parseScheduleDate(record.dia);
+      return date && isDateInCurrentCompetence(date);
     });
-    state.quality = Array.isArray(item.state?.quality) && item.state.quality.length === QUALITY_QUESTIONS.length
-      ? item.state.quality.map((q, idx) => ({ ...QUALITY_QUESTIONS[idx], nota: q.nota || QUALITY_QUESTIONS[idx].nota }))
-      : JSON.parse(JSON.stringify(QUALITY_QUESTIONS));
-    state.scheduleRecords = Array.isArray(item.state?.scheduleRecords)
-      ? item.state.scheduleRecords.map(r => ({ ...r }))
-      : [];
-    state.invoices = Array.isArray(item.state?.invoices)
-      ? item.state.invoices.map(invoice => ({
-        ...invoice,
-        items: Array.isArray(invoice.items)
-          ? invoice.items.map(invoiceItem => ({ ...invoiceItem }))
-          : []
-      }))
-      : [];
+    removedScheduleRecords = savedScheduleRecords.length - currentScheduleRecords.length;
+    const normalizedScheduleRecords = currentScheduleRecords.map((record) => {
+      if (typeof record.nome !== 'string') return record;
+      const name = normalizeName(record.nome);
+      if (name === record.nome) return record;
+      normalizedEmployeeNames = true;
+      return { ...record, nome: name };
+    });
+    state = {
+      materials: item.state.materials || JSON.parse(JSON.stringify(INITIAL_MATERIALS)),
+      quality: item.state.quality || JSON.parse(JSON.stringify(QUALITY_QUESTIONS)),
+      scheduleRecords: normalizedScheduleRecords,
+      invoices: item.state.invoices || [],
+      summary: {}
+    };
+    renderMaterialsTable();
+    renderQualityTable();
+    renderInvoiceList();
+    populateEmployeeFilter();
+    recalculateAll();
+    renderJornadaTables();
   } finally {
     restoringCompetence = false;
   }
-
-  renderMaterialsTable();
-  renderInvoiceList();
-  renderQualityTable();
-  populateEmployeeFilter();
-  reprocessAllSchedules();
-  const parsedMonth = parseCompetenceMonth(document.getElementById('cfg-mes').value);
-  if (parsedMonth) {
-    document.getElementById('invoice-competence').value =
-      `${parsedMonth.year}-${String(parsedMonth.month).padStart(2, '0')}`;
+  if (normalizedEmployeeNames && !sharedStateReady) sharedEmployeeNamesNeedSync = true;
+  if (removedScheduleRecords || normalizedEmployeeNames) {
+    saveCompetence();
+  }
+  if (removedScheduleRecords) {
+    alert(`${removedScheduleRecords} registro(s) de ponto fora da competência ${document.getElementById('cfg-mes').value} foram ignorados e removidos do histórico dessa competência.`);
   }
 }
 
@@ -4766,120 +4841,79 @@ function loadCompetenceFromArchive(key) {
   if (!item) return;
   activeCompetenceKey = key;
   restoreCompetence(item);
+  document.getElementById('storage-status').textContent = `Competência carregada: ${item.label}. Alterações serão salvas automaticamente.`;
+}
+
+function restoreSavedCompetence() {
+  const raw = localStorage.getItem(COMPETENCE_STORAGE_KEY);
+  if (!raw) return false;
+  const saved = JSON.parse(raw);
+  if (!saved.competences || !Object.keys(saved.competences).length) return false;
+  competenceArchive = saved.competences;
+  activeCompetenceKey = saved.activeCompetenceKey || Object.keys(competenceArchive)[0];
+  const item = competenceArchive[activeCompetenceKey];
+  if (!item) throw new Error('A competência ativa não foi encontrada no arquivo local.');
+  restoreCompetence(item);
   renderCompetenceArchive();
-  document.getElementById('storage-status').textContent =
-    `Competência carregada: ${item.label}. Alterações salvas neste navegador.`;
+  return true;
+}
+
+function nextCompetenceLabel(label) {
+  const match = label.trim().match(/^([a-záàâãéêíóôõúç]+)\s*\/\s*(\d{4})$/i);
+  if (!match) return null;
+  const monthIndex = MONTH_NAMES_PT.indexOf(match[1].toLocaleLowerCase('pt-BR'));
+  if (monthIndex < 0) return null;
+  const nextIndex = (monthIndex + 1) % 12;
+  const nextYear = Number(match[2]) + (nextIndex === 0 ? 1 : 0);
+  return `${MONTH_NAMES_PT[nextIndex][0].toLocaleUpperCase('pt-BR')}${MONTH_NAMES_PT[nextIndex].slice(1)}/${nextYear}`;
 }
 
 function startNextCompetence() {
-  if (!saveCompetence()) {
-    alert('Não foi possível salvar a competência atual neste navegador. Exporte o Backup JSON antes de avançar para o próximo mês.');
-    return;
-  }
   const currentLabel = document.getElementById('cfg-mes').value.trim();
-  const nextLabel = getNextCompetenceLabel(currentLabel);
-  if (!confirm(`Salvar ${currentLabel} e iniciar a nova competência ${nextLabel}?`)) return;
-
-  const existingNext = competenceArchive[competenceKey(nextLabel)];
-  if (existingNext) {
-    loadCompetenceFromArchive(competenceKey(nextLabel));
+  const nextLabel = nextCompetenceLabel(currentLabel);
+  if (!nextLabel) {
+    alert('Informe o mês no formato "Mês/AAAA" para iniciar a próxima competência.');
     return;
   }
+  if (competenceArchive[competenceKey(nextLabel)] &&
+      !confirm(`A competência ${nextLabel} já possui dados salvos. Deseja carregá-la em vez de criar uma nova?`)) return;
 
+  saveCompetence();
+  const existingKey = competenceKey(nextLabel);
+  if (competenceArchive[existingKey]) {
+    loadCompetenceFromArchive(existingKey);
+    return;
+  }
   document.getElementById('cfg-mes').value = nextLabel;
   document.getElementById('cfg-dias-faturados').value = 30;
   document.getElementById('cfg-dias-uteis').value = 22;
-  document.getElementById('vt-dif-mensal').value = 0;
-  document.getElementById('vt-dias-descontar').value = 0;
-  document.getElementById('creche-dif-mensal').value = 0;
-  document.getElementById('creche-valor-pago').value = 0;
-  document.getElementById('vt-obs').value = '';
+  document.getElementById('cfg-tolerancia').value = 15;
+  document.getElementById('cfg-modo-jornada').value = 'tolerancia';
   document.getElementById('imr-ind1').value = 10;
   document.getElementById('imr-ind2').value = 20;
   document.getElementById('imr-ind3').value = 25;
   document.getElementById('imr-ind4').value = 20;
   document.getElementById('imr-comentario').value = '';
-
-  const templateMaterials = contractRegistry[activeContractId]?.materialsTemplate;
-  const materialMap = new Map((templateMaterials || []).map((material) => [material.item, material]));
-  state.materials = INITIAL_MATERIALS.map((base) => {
-    const template = materialMap.get(base.item);
-    return template
-      ? { ...base, ...template, qtdMes: Number(template.qtdMes ?? (Number(template.qtdAno || 0) / 12)) }
-      : { ...base, qtdMes: base.qtdAno / 12 };
-  });
+  document.getElementById('vt-dif-mensal').value = 0;
+  document.getElementById('vt-dias-descontar').value = 0;
+  document.getElementById('creche-dif-mensal').value = 0;
+  document.getElementById('creche-valor-pago').value = 0;
+  document.getElementById('vt-obs').value = '';
+  const materialsTemplate = contractRegistry[activeContractId]?.materialsTemplate || INITIAL_MATERIALS;
+  state.materials = materialsTemplate.map((material) => ({
+    ...material,
+    qtdMes: material.qtdAno / 12
+  }));
   state.quality = JSON.parse(JSON.stringify(QUALITY_QUESTIONS));
   state.scheduleRecords = [];
   state.invoices = [];
-
-  const parsedNext = parseCompetenceMonth(nextLabel);
-  if (parsedNext) {
-    document.getElementById('invoice-competence').value =
-      `${parsedNext.year}-${String(parsedNext.month).padStart(2, '0')}`;
-  }
   renderMaterialsTable();
-  renderInvoiceList();
   renderQualityTable();
+  renderInvoiceList();
   populateEmployeeFilter();
   recalculateAll();
   renderJornadaTables();
 }
-
-function restoreSavedCompetences() {
-  try {
-    const raw = localStorage.getItem(COMPETENCE_STORAGE_KEY);
-    if (!raw) return false;
-    const saved = JSON.parse(raw);
-    if (!saved || !saved.competences || typeof saved.competences !== 'object') {
-      throw new Error('O conteúdo salvo não contém competências válidas.');
-    }
-    competenceArchive = saved.competences;
-    const keys = Object.keys(competenceArchive);
-    if (!keys.length) return false;
-    activeCompetenceKey = saved.activeCompetenceKey && competenceArchive[saved.activeCompetenceKey]
-      ? saved.activeCompetenceKey
-      : keys[keys.length - 1];
-    restoreCompetence(competenceArchive[activeCompetenceKey]);
-    renderCompetenceArchive();
-    document.getElementById('storage-status').textContent =
-      `Competência carregada: ${competenceArchive[activeCompetenceKey].label}. Alterações salvas neste navegador.`;
-    return true;
-  } catch (error) {
-    console.error('Não foi possível restaurar as competências salvas:', error);
-    document.getElementById('storage-status').textContent =
-      'O conteúdo salvo anteriormente está inválido e não pôde ser carregado.';
-    document.getElementById('storage-status').style.color = 'var(--danger)';
-    return false;
-  }
-}
-
-function navigateTo(tabId) {
-  document.querySelectorAll('nav.tabs a').forEach(a => {
-    a.classList.toggle('active', a.dataset.tab === tabId);
-  });
-  document.querySelectorAll('.tab-panel').forEach(p => {
-    p.classList.toggle('active', p.id === `tab-${tabId}`);
-  });
-  if (window.location.hash !== `#${tabId}`) {
-    history.replaceState(null, '', `#${tabId}`);
-  }
-  if (tabId === 'funcionarias' && currentUserRole === 'administrator') {
-    loadAppUsers();
-  }
-  if (tabId === 'relatorios') renderPDFPreview();
-}
-
-document.querySelectorAll('nav.tabs a').forEach(a => {
-  a.addEventListener('click', (e) => {
-    e.preventDefault();
-    navigateTo(a.dataset.tab);
-  });
-});
-
-window.addEventListener('hashchange', () => {
-  const hash = window.location.hash.replace('#', '');
-  if (hash && document.getElementById(`tab-${hash}`)) navigateTo(hash);
-});
 
 // Drag & Drop CSV
 const dz = document.getElementById('csv-dropzone');
@@ -4893,119 +4927,41 @@ dz.addEventListener('drop', (e) => {
   }
 });
 
-function exportAllJSON() {
-  saveCompetence();
-  const payload = {
-    exportedAt: new Date().toISOString(),
-    activeContractId,
-    contracts: contractRegistry,
-    activeCompetenceKey,
-    competences: competenceArchive,
-    employees: employeeRegistry,
-    anexoIXWorkbook: anexoIXSheets.length ? { sourceName: anexoIXSourceName, sheets: anexoIXSheets } : null,
-    config: {
-      orgao: document.getElementById('cfg-orgao').value,
-      empresa: document.getElementById('cfg-empresa').value,
-      cnpj: document.getElementById('cfg-cnpj').value,
-      contrato: document.getElementById('cfg-contrato').value,
-      pregao: document.getElementById('cfg-pregao').value,
-      processo: document.getElementById('cfg-processo').value,
-      objeto: document.getElementById('cfg-objeto').value,
-      vigenciaInicio: document.getElementById('cfg-vigencia-inicio').value,
-      vigenciaFim: document.getElementById('cfg-vigencia-fim').value,
-      gestor: document.getElementById('cfg-gestor').value,
-      mes: document.getElementById('cfg-mes').value,
-      diasFaturados: document.getElementById('cfg-dias-faturados').value
-    },
-    state
-  };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `Backup_Fiscalizacao_IFC_${document.getElementById('cfg-mes').value.replace(/[^a-zA-Z0-9]/g, '_')}.json`;
-  a.click();
-}
-
-function resetToNov2026Defaults() {
-  if (activeContractId !== 'contrato-atual') {
-    alert('A restauração do exemplo Novembro/2026 se aplica somente ao contrato original.');
-    return;
-  }
-  if (!confirm("Restaurar os parâmetros e o CSV de exemplo de Novembro/2026?")) return;
-  document.getElementById('cfg-mes').value = "Novembro/2026";
-  document.getElementById('cfg-dias-faturados').value = 8;
-  document.getElementById('cfg-dias-uteis').value = 22;
-  document.getElementById('cfg-min-dia').value = 480;
-  document.getElementById('cfg-valor-posto').value = 2049.30;
-  document.getElementById('cfg-qtd-postos').value = 6;
-  document.getElementById('vt-dif-mensal').value = 220.04;
-  document.getElementById('vt-dias-descontar').value = 36;
-  document.getElementById('creche-dif-mensal').value = 173.33;
-  document.getElementById('creche-valor-pago').value = 0.00;
-  document.getElementById('imr-ind1').value = 10;
-  document.getElementById('imr-ind2').value = 20;
-  document.getElementById('imr-ind3').value = 25;
-  document.getElementById('imr-ind4').value = 20;
-  state.quality = JSON.parse(JSON.stringify(QUALITY_QUESTIONS));
-  renderQualityTable();
-  setMaterialsPreset('nov2026');
-  loadSampleCSVData();
-}
-
-function attachApplicationListeners() {
-  if (applicationListenersAttached) return;
-  applicationListenersAttached = true;
-  document.querySelector('main').addEventListener('input', (event) => {
-    const target = event.target;
-    if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement)) return;
-    if (target.id === 'competence-archive-select' || target.id === 'pdf-doc-type' ||
-        target.id === 'filter-emp-select' || target.id === 'mat-search' ||
-        target.id === 'anexo-ix-sheet-select' || target.id === 'employee-name-input' ||
-        INVOICE_STAGING_FIELD_IDS.has(target.id) ||
-        target.closest('#contract-management-card, #access-management-card')) return;
-    if (Object.values(CONTRACT_METADATA_FIELD_IDS).includes(target.id)) {
-      updateContractHeader();
-    }
-    clearTimeout(saveInputTimeout);
-    saveInputTimeout = setTimeout(() => {
-      if (Object.values(CONTRACT_METADATA_FIELD_IDS).includes(target.id)) {
-        captureActiveContract();
-        queueSharedStateSave();
-      } else {
-        saveCompetence();
-      }
-    }, 300);
-  });
-}
-
 function initializeLocalApplication() {
   restoreEmployeeRegistry();
-  renderEmployeeRegistry();
+  try {
+    if (!restoreSavedCompetence()) resetToNov2026Defaults(true);
+  } catch (error) {
+    console.error('Não foi possível carregar as competências salvas:', error);
+    alert('Não foi possível ler os dados salvos neste navegador. Os dados de exemplo serão carregados; exporte backups anteriores para recuperar informações.');
+    competenceArchive = {};
+    activeCompetenceKey = '';
+    resetToNov2026Defaults(true);
+  }
   restoreAnexoIXWorkbook();
+  renderEmployeeRegistry();
+  renderCompetenceArchive();
   renderInvoiceItemRows();
-  if (!restoreSavedCompetences()) {
-    renderMaterialsTable();
-    renderInvoiceList();
-    renderQualityTable();
-    loadSampleCSVData();
+  renderContractSelector();
+  if (!applicationListenersAttached) {
+    document.querySelectorAll('input[id], select[id], textarea[id]').forEach((field) => {
+      field.addEventListener('input', () => {
+        clearTimeout(saveInputTimeout);
+        saveInputTimeout = setTimeout(saveCompetence, 350);
+      });
+    });
+    document.getElementById('cfg-mes').addEventListener('change', keepOnlyCurrentMonthSchedule);
+    applicationListenersAttached = true;
   }
-  if (!activeContractId) {
-    ensureCurrentContractFromLegacyData();
-    persistLocalContractCatalog();
-  }
-  const initialHash = window.location.hash.replace('#', '');
-  if (initialHash && document.getElementById(`tab-${initialHash}`)) {
-    navigateTo(initialHash);
-  }
-  attachApplicationListeners();
+  setRolePermissions(currentUserRole);
+  if (window.location.hash) activateTab(window.location.hash);
 }
 
-// Boot
 window.addEventListener('DOMContentLoaded', () => {
   initializeStorage().catch((error) => {
-    console.error('Não foi possível inicializar o armazenamento do aplicativo:', error);
+    console.error('Falha ao inicializar o armazenamento compartilhado:', error);
     showAuthScreen();
-    setAuthStatus(`Falha ao inicializar o aplicativo: ${error.message}`, true);
+    setAuthStatus(`Falha ao iniciar o sistema: ${error.message || 'erro desconhecido'}`, true);
   });
 });
 </script>
